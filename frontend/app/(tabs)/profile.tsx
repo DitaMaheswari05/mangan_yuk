@@ -1,30 +1,26 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
   Image,
   Pressable,
   ScrollView,
   StyleSheet,
-  Switch,
   Text,
   View,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
-import { colors, fontFamily } from '@/constants/theme';
-import { clearAllUserData, load } from '@/storage';
+import { fontFamily } from '@/constants/theme';
+import { clearAllUserData } from '@/storage';
 import { ExploreModeController } from '@/features/geofence';
 import { AuthService } from '@/features/auth';
-import { PreferenceRepository } from '@/features/onboarding';
 import { resolveAsset } from '@/features/audio';
 import { getPois } from '@/features/poi';
 import { INITIAL_PASSPORT_STATE, PassportClient, type PassportState } from '@/features/passport';
 import { useAppStore } from '@/store/useAppStore';
 import { AppDialog, type DialogButton } from '@/components/ui/AppDialog';
 import { EditPreferenceModal } from '@/components/ui/EditPreferenceModal';
-
-const authIllustration = require('../../assets/images/person.png');
-const PASSPORT_KEY = 'passport.v1';
+import { SettingsModal } from '@/components/ui/SettingsModal';
 
 export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
@@ -33,10 +29,10 @@ export default function ProfileScreen() {
   const setOnboarded = useAppStore((s) => s.setOnboarded);
   const setOnboardingStep = useAppStore((s) => s.setOnboardingStep);
   const preferences = useAppStore((s) => s.preferences);
-  const setPreferences = useAppStore((s) => s.setPreferences);
 
   const [passport, setPassport] = useState<PassportState>(INITIAL_PASSPORT_STATE);
   const [editPreferenceVisible, setEditPreferenceVisible] = useState(false);
+  const [settingsModalVisible, setSettingsModalVisible] = useState(false);
   const pois = useMemo(() => getPois(), []);
 
   // Custom Dialog State
@@ -317,7 +313,9 @@ export default function ProfileScreen() {
         <View style={styles.actionButtonsContainer}>
           <Pressable
             style={styles.settingButton}
-            onPress={() => router.push('/(tabs)/settings')}
+            onPress={() => setSettingsModalVisible(true)}
+            accessibilityRole="button"
+            accessibilityLabel="Buka pengaturan notifikasi dan lokasi"
           >
             <Ionicons name="settings-outline" size={20} color="#FFFFFF" />
             <Text style={styles.settingButtonText}>Pengaturan</Text>
@@ -347,6 +345,12 @@ export default function ProfileScreen() {
         onSaved={() => {
           showPopup('Tersimpan', 'Preferensi kulinermu berhasil diperbarui!', 'success');
         }}
+      />
+
+      {/* Settings Modal (Notifikasi & Lokasi) */}
+      <SettingsModal
+        visible={settingsModalVisible}
+        onClose={() => setSettingsModalVisible(false)}
       />
     </SafeAreaView>
   );

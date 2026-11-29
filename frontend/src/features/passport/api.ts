@@ -7,6 +7,7 @@ import { fail, ok, type ErrorCode, type Result } from '@/lib/result';
 import { load, save } from '@/storage';
 import { loadSecure, SECURE_KEYS } from '@/storage/secure';
 import type { Trail } from '@/types/content';
+import { PoiRatingStore } from './ratings';
 import {
   calculateTrailProgress,
   computePoiReviewStats,
@@ -116,6 +117,7 @@ export const PassportReviewApi = {
    */
   async saveLocalPassport(state: PassportState): Promise<void> {
     await save(PASSPORT_STORAGE_KEY, state);
+    PoiRatingStore.updateWithReviews(state.reviews ?? []);
   },
 
   /**

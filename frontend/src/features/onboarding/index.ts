@@ -114,7 +114,59 @@ export const PermissionService = {
     }
   },
 
+  async getNotificationStatus(): Promise<PermStatus> {
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const Notifications = require('expo-notifications') as typeof import('expo-notifications');
+      if (typeof Notifications.getPermissionsAsync === 'function') {
+        const res = await Notifications.getPermissionsAsync();
+        return res.granted || res.status === 'granted'
+          ? 'granted'
+          : res.status === 'denied'
+            ? 'denied'
+            : 'undetermined';
+      }
+    } catch {
+      // fallback jika expo-notifications barrel gagal
+    }
+
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const NotificationPermissions = require('expo-notifications/build/NotificationPermissions') as {
+        getPermissionsAsync?: () => Promise<{ granted?: boolean; status?: string }>;
+      };
+      if (typeof NotificationPermissions.getPermissionsAsync === 'function') {
+        const res = await NotificationPermissions.getPermissionsAsync();
+        return res.granted || res.status === 'granted'
+          ? 'granted'
+          : res.status === 'denied'
+            ? 'denied'
+            : 'undetermined';
+      }
+      return 'undetermined';
+    } catch {
+      return 'undetermined';
+    }
+  },
+
   async requestNotification(): Promise<Result<PermStatus>> {
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const Notifications = require('expo-notifications') as typeof import('expo-notifications');
+      if (typeof Notifications.requestPermissionsAsync === 'function') {
+        const res = await Notifications.requestPermissionsAsync();
+        const status =
+          res.granted || res.status === 'granted'
+            ? 'granted'
+            : res.status === 'denied'
+              ? 'denied'
+              : 'undetermined';
+        return ok(status);
+      }
+    } catch {
+      // fallback jika expo-notifications barrel gagal
+    }
+
     try {
       // PENTING untuk Expo Go di Android:
       // Jangan require barrel utama 'expo-notifications' karena memuat 'TopicSubscriptionModule'

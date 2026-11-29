@@ -144,7 +144,8 @@ describe('PassportReviewApi', () => {
     expect(reviewsRes.ok).toBe(true);
     if (reviewsRes.ok) {
       expect(reviewsRes.data.reviews).toHaveLength(2);
-      expect(reviewsRes.data.stats.averageRating).toBe(4.5);
+      // Nilai awal 4 + ulasan (5 + 4) = 13 / 3 = 4.3
+      expect(reviewsRes.data.stats.averageRating).toBe(4.3);
     }
   });
 

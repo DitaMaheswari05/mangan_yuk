@@ -27,6 +27,7 @@ import { haversineM, useUserLocation } from '@/features/location';
 import { AppStateRepository, PermissionService } from '@/features/onboarding';
 import { filterByHalalPreference, getAll, getPois } from '@/features/poi';
 import { useVisitedPoiIds } from '@/features/visits';
+import { usePoiRatings, getPoiRating } from '@/features/passport';
 import { useAppStore } from '@/store/useAppStore';
 import type { Poi } from '@/types/content';
 
@@ -67,6 +68,7 @@ export default function HomeScreen() {
   const pois = useMemo(() => filterByHalalPreference(allPois, halalOnly), [allPois, halalOnly]);
   const [selectedPoi, setSelectedPoi] = useState<Poi | null>(null);
   const visitedPoiIds = useVisitedPoiIds();
+  const poiRatings = usePoiRatings();
 
   // State Mode Jelajah & Modal Sambutan (Figma Section pb3 #174:80571)
   const [exploreMode, setExploreMode] = useState(false);
@@ -427,7 +429,9 @@ export default function HomeScreen() {
               <View style={styles.sheetRightHeaderGroup}>
                 <View style={styles.ratingPill}>
                   <Ionicons name="star" size={14} color="#FFCC24" />
-                  <Text style={styles.ratingPillText}>4.5</Text>
+                  <Text style={styles.ratingPillText}>
+                    {(poiRatings[selectedPoi.id] ?? 4.0).toFixed(1)}
+                  </Text>
                 </View>
                 <Pressable
                   onPress={() => setSelectedPoi(null)}
@@ -613,7 +617,9 @@ export default function HomeScreen() {
                       )}
                       <View style={styles.triggerRatingBadge}>
                         <Ionicons name="star" size={13} color="#FFCC24" />
-                        <Text style={styles.triggerRatingText}>4.5</Text>
+                        <Text style={styles.triggerRatingText}>
+                          {(poiRatings[poi.id] ?? 4.0).toFixed(1)}
+                        </Text>
                       </View>
                     </View>
 

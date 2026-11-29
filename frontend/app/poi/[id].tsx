@@ -9,8 +9,9 @@ import { colors, fontFamily } from '@/constants/theme';
 import { resolveAsset } from '@/features/audio';
 import { getPoiById, isOpenAt } from '@/features/poi';
 import { sanitizePoiId } from '@/lib/validation';
-import { useVisitedPoiIds, VisitRepository } from '@/features/visits';
-import { completeTrailStep, TrailSessionStore, useTrailSession } from '@/features/trail';
+import { usePoiRating } from '@/features/passport';
+import { useVisitedPoiIds } from '@/features/visits';
+import { useTrailSession } from '@/features/trail';
 import type { PhotoKind, Poi, TimeSlot } from '@/types/content';
 
 const ACCENT = '#FF8316';
@@ -36,7 +37,10 @@ function hoursByDay(slots: TimeSlot[]): { day: string; hours: string }[] {
 
 // F03 / PB08: Kartu detail POI multimodal (3 foto, menu & harga, jam buka, audio + transkrip), offline.
 export default function PoiDetailScreen() {
-  const { id, fromTrail } = useLocalSearchParams<{ id: string; fromTrail?: string }>();
+  const { id, fromTrail } = useLocalSearchParams<{
+    id: string;
+    fromTrail?: string;
+  }>();
   const cleanId = sanitizePoiId(id);
   const poi = cleanId ? getPoiById(cleanId) : undefined;
   const insets = useSafeAreaInsets();
@@ -75,30 +79,20 @@ function PoiDetail({
 }) {
   const { width } = useWindowDimensions();
   const visited = useVisitedPoiIds().has(poi.id);
+  const rating = usePoiRating(poi.id);
   const trailSession = useTrailSession();
   const openNow = useMemo(() => isOpenAt(poi, new Date()), [poi]);
   const hours = useMemo(() => hoursByDay(poi.openingHours), [poi.openingHours]);
   const [photoIndex, setPhotoIndex] = useState(0);
+  const [reviewModalVisible, setReviewModalVisible] = useState(false);
   const today = new Date().getDay();
 
-  // Cek apakah POI ini adalah bagian dari trail session yang aktif
-  const isPartOfActiveTrail = useMemo(() => {
-    if (fromTrail) return true;
+  // Cek apakah pengguna sudah sampai di tenant (dari navigasi/trail atau sudah dikunjungi)
+  const hasArrivedAtTenant = useMemo(() => {
+    if (fromTrail || visited) return true;
     if (!trailSession) return false;
     return trailSession.steps.some((s) => s.poi.id === poi.id);
-  }, [fromTrail, trailSession, poi.id]);
-
-  const handleContinueTrail = async () => {
-    // Pastikan langkah ini ditandai selesai di trail session dan kunjungan tercatat
-    await VisitRepository.markVisited(poi.id);
-    await TrailSessionStore.update((s) => completeTrailStep(s, poi.id, Date.now()));
-    // Kembali ke halaman rute kuliner
-    if (router.canGoBack()) {
-      router.back();
-    } else {
-      router.replace('/trail/itinerary');
-    }
-  };
+  }, [fromTrail, visited, trailSession, poi.id]);
 
   // 3 slot foto: pakai foto sesuai jenis bila ada, selain itu placeholder.
   const photos = PHOTO_SLOTS.map((slot, i) => {
@@ -156,6 +150,7 @@ function PoiDetail({
           <Text style={styles.title}>{poi.name}</Text>
           <Text style={styles.category}>{poi.categoryLabel}</Text>
           <View style={styles.badgeRow}>
+            <Badge icon="star" label={rating.toFixed(1)} tone="good" />
             <Badge
               icon="time-outline"
               label={openNow ? 'Buka sekarang' : 'Tutup'}
@@ -209,17 +204,22 @@ function PoiDetail({
             <Text style={styles.mutedText}>Jam operasional belum tersedia.</Text>
           )}
 
-          <PoiReviewsSection poi={poi} />
+          <PoiReviewsSection
+            poi={poi}
+            hasArrived={hasArrivedAtTenant}
+            modalVisible={reviewModalVisible}
+            onModalVisibleChange={setReviewModalVisible}
+          />
 
-          {isPartOfActiveTrail ? (
+          {hasArrivedAtTenant ? (
             <Pressable
               style={[styles.primaryBtn, styles.navigateBtn]}
-              onPress={() => void handleContinueTrail()}
+              onPress={() => setReviewModalVisible(true)}
               accessibilityRole="button"
-              accessibilityLabel="Lanjut jelajah rute"
+              accessibilityLabel={`Tambah ulasan untuk ${poi.name}`}
             >
-              <Text style={styles.primaryBtnText}>Lanjut</Text>
-              <Ionicons name="arrow-forward" size={18} color="#FFFFFF" />
+              <Ionicons name="add" size={20} color="#FFFFFF" />
+              <Text style={styles.primaryBtnText}>Tambah Ulasan</Text>
             </Pressable>
           ) : (
             <Pressable

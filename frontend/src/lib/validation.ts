@@ -12,6 +12,7 @@ const ALLOWED_INTERNAL_ROUTE_PATTERNS = [
   /^\/trail\/(itinerary|planner|summary)$/,
   /^\/onboarding\/(welcome|location|no-location|notification|preferences)$/,
   /^\/auth\/(login|register)$/,
+  /^\/passport$/,
 ];
 
 const VALID_TASTES: Set<TasteTag> = new Set(['pedas', 'manis', 'gurih', 'segar', 'aromatik']);

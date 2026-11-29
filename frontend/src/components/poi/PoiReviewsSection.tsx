@@ -5,6 +5,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { CreateReviewModal } from '@/components/passport/CreateReviewModal';
+import { ReviewDetailModal } from '@/components/passport/ReviewDetailModal';
 import { colors, fontFamily } from '@/constants/theme';
 import { PassportClient, type PoiReview, type PoiReviewsResult } from '@/features/passport';
 import { useVisitedPoiIds } from '@/features/visits';
@@ -33,12 +34,30 @@ function Stars({ rating, size = 13 }: { rating: number; size?: number }) {
   );
 }
 
-export function PoiReviewsSection({ poi }: { poi: Poi }) {
+export function PoiReviewsSection({
+  poi,
+  hasArrived = false,
+  modalVisible: externalModalVisible,
+  onModalVisibleChange,
+}: {
+  poi: Poi;
+  hasArrived?: boolean;
+  modalVisible?: boolean;
+  onModalVisibleChange?: (visible: boolean) => void;
+}) {
   const [data, setData] = useState<PoiReviewsResult | null>(null);
   const [loading, setLoading] = useState(true);
   const [showAll, setShowAll] = useState(false);
-  const [modalVisible, setModalVisible] = useState(false);
-  const visited = useVisitedPoiIds().has(poi.id);
+  const [internalModalVisible, setInternalModalVisible] = useState(false);
+  const [selectedReview, setSelectedReview] = useState<PoiReview | null>(null);
+
+  const modalVisible = externalModalVisible ?? internalModalVisible;
+  const setModalVisible = (v: boolean) => {
+    setInternalModalVisible(v);
+    onModalVisibleChange?.(v);
+  };
+
+  const visited = useVisitedPoiIds().has(poi.id) || hasArrived;
 
   const load = useCallback(async () => {
     const res = await PassportClient.getPoiReviews(poi.id);
@@ -123,62 +142,77 @@ export function PoiReviewsSection({ poi }: { poi: Poi }) {
 
       {loading ? (
         <ActivityIndicator color={ACCENT} style={styles.loading} />
-      ) : !stats || stats.totalReviews === 0 ? (
-        <View style={styles.emptyBox}>
-          <Text style={styles.emptyText}>
-            {visited
-              ? 'Belum ada ulasan. Jadilah yang pertama dan dapatkan stempel paspor!'
-              : 'Belum ada ulasan untuk tenant ini.'}
-          </Text>
-        </View>
-      ) : (
+      ) : stats ? (
         <>
           <View style={styles.summary}>
             <Text style={styles.average}>{stats.averageRating.toFixed(1)}</Text>
             <View style={styles.summaryRight}>
               <Stars rating={stats.averageRating} size={16} />
-              <Text style={styles.summaryCount}>{stats.totalReviews} ulasan</Text>
+              <Text style={styles.summaryCount}>
+                {stats.totalReviews > 0
+                  ? `${stats.totalReviews} ulasan`
+                  : 'Nilai awal (belum ada ulasan)'}
+              </Text>
             </View>
           </View>
 
-          {stats.popularMenus.length > 0 ? (
-            <View style={styles.popularBox}>
-              <Text style={styles.popularTitle}>Paling sering dipesan</Text>
-              {stats.popularMenus.slice(0, 3).map((m) => (
-                <View key={m.menuItemId} style={styles.popularRow}>
-                  <Text style={styles.popularName} numberOfLines={1}>
-                    {menuName(m.menuItemId) ?? m.name}
-                  </Text>
-                  <Text style={styles.popularCount}>{m.reviewCount}×</Text>
-                </View>
-              ))}
-            </View>
-          ) : null}
-
-          <View style={styles.reviewList}>{visibleReviews.map(renderReview)}</View>
-
-          {reviews.length > PREVIEW_COUNT ? (
-            <Pressable
-              onPress={() => setShowAll((v) => !v)}
-              style={styles.moreBtn}
-              accessibilityRole="button"
-            >
-              <Text style={styles.moreText}>
-                {showAll ? 'Tampilkan lebih sedikit' : `Lihat semua ${reviews.length} ulasan`}
+          {stats.totalReviews === 0 ? (
+            <View style={styles.emptyBox}>
+              <Text style={styles.emptyText}>
+                {visited
+                  ? 'Belum ada ulasan pengguna. Jadilah yang pertama dan dapatkan stempel paspor!'
+                  : 'Belum ada ulasan untuk tenant ini.'}
               </Text>
-            </Pressable>
-          ) : null}
+            </View>
+          ) : (
+            <>
+              {stats.popularMenus.length > 0 ? (
+                <View style={styles.popularBox}>
+                  <Text style={styles.popularTitle}>Paling sering dipesan</Text>
+                  {stats.popularMenus.slice(0, 3).map((m) => (
+                    <View key={m.menuItemId} style={styles.popularRow}>
+                      <Text style={styles.popularName} numberOfLines={1}>
+                        {menuName(m.menuItemId) ?? m.name}
+                      </Text>
+                      <Text style={styles.popularCount}>{m.reviewCount}×</Text>
+                    </View>
+                  ))}
+                </View>
+              ) : null}
+
+              <View style={styles.reviewList}>{visibleReviews.map(renderReview)}</View>
+
+              {reviews.length > PREVIEW_COUNT ? (
+                <Pressable
+                  onPress={() => setShowAll((v) => !v)}
+                  style={styles.moreBtn}
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.moreText}>
+                    {showAll ? 'Tampilkan lebih sedikit' : `Lihat semua ${reviews.length} ulasan`}
+                  </Text>
+                </Pressable>
+              ) : null}
+            </>
+          )}
         </>
-      )}
+      ) : null}
 
       <CreateReviewModal
         visible={modalVisible}
         initialPoiId={poi.id}
         onClose={() => setModalVisible(false)}
-        onSuccess={() => {
+        onSuccess={(newReview) => {
           setModalVisible(false);
+          setSelectedReview(newReview);
           void load();
         }}
+      />
+
+      <ReviewDetailModal
+        visible={selectedReview !== null}
+        onClose={() => setSelectedReview(null)}
+        review={selectedReview}
       />
     </View>
   );

@@ -32,6 +32,7 @@ import {
   type TrailStep,
 } from '@/features/trail';
 import { useAppStore } from '@/store/useAppStore';
+import { usePoiRatings } from '@/features/passport';
 import type { Poi, TasteTag } from '@/types/content';
 
 const exitIllustration = require('../../assets/images/search.png');
@@ -92,6 +93,7 @@ export default function TrailItineraryScreen() {
   const storedSession = useTrailSession();
   const [started, setStarted] = useState(!isNewTrail);
   const startRequested = useRef(false);
+  const poiRatings = usePoiRatings();
 
   useEffect(() => {
     if (!isNewTrail || startRequested.current) return;
@@ -269,7 +271,9 @@ export default function TrailItineraryScreen() {
               {/* Rating Pill overlay di atas gambar */}
               <View style={styles.ratingBadge}>
                 <Ionicons name="star" size={11} color="#FFCC24" />
-                <Text style={styles.ratingText}>4.5</Text>
+                <Text style={styles.ratingText}>
+                  {(poiRatings[item.poi.id] ?? 4.0).toFixed(1)}
+                </Text>
               </View>
             </View>
 

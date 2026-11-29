@@ -39,6 +39,7 @@ jest.mock('expo-location', () => ({
 
 jest.mock('expo-notifications', () => ({
   requestPermissionsAsync: jest.fn(),
+  getPermissionsAsync: jest.fn(),
 }));
 
 jest.mock('expo-linking', () => ({
@@ -150,6 +151,22 @@ describe('Kategori 4: Layanan Izin Perangkat (PermissionService)', () => {
     });
     const res = await PermissionService.requestNotification();
     expect(res).toEqual({ ok: true, data: 'denied' });
+  });
+
+  it('getNotificationStatus mengembalikan status izin notifikasi saat ini', async () => {
+    (Notifications.getPermissionsAsync as jest.Mock).mockResolvedValueOnce({
+      status: 'granted',
+      granted: true,
+    });
+    const s1 = await PermissionService.getNotificationStatus();
+    expect(s1).toBe('granted');
+
+    (Notifications.getPermissionsAsync as jest.Mock).mockResolvedValueOnce({
+      status: 'denied',
+      granted: false,
+    });
+    const s2 = await PermissionService.getNotificationStatus();
+    expect(s2).toBe('denied');
   });
 
   it('openAppSettings memanggil fungsi native Linking.openSettings()', async () => {

@@ -18,6 +18,7 @@ import { CONTENT_ASSETS } from '@/data/assets';
 import { useUserLocation } from '@/features/location';
 import { filterByHalalPreference, getPois } from '@/features/poi';
 import { searchPois, type SearchResultItem } from '@/features/search';
+import { usePoiRatings } from '@/features/passport';
 import { useAppStore } from '@/store/useAppStore';
 import type { FoodType, PriceBucket, TasteTag } from '@/types/content';
 
@@ -61,6 +62,7 @@ export default function SearchScreen() {
   const [selectedPriceBucket, setSelectedPriceBucket] = useState<PriceBucket | null>(null);
   const [openNowOnly, setOpenNowOnly] = useState(false);
   const [filterModalVisible, setFilterModalVisible] = useState(false);
+  const poiRatings = usePoiRatings();
 
   const halalOnly = useAppStore((s) => s.preferences.halalOnly);
   const pois = useMemo(() => filterByHalalPreference(getPois(), halalOnly), [halalOnly]);
@@ -222,7 +224,9 @@ export default function SearchScreen() {
 
           <View style={styles.ratingBadge}>
             <Ionicons name="star" size={11} color="#FFCC24" />
-            <Text style={styles.ratingText}>4.5</Text>
+            <Text style={styles.ratingText}>
+              {(poiRatings[poi.id] ?? 4.0).toFixed(1)}
+            </Text>
           </View>
         </View>
 

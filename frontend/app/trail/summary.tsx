@@ -98,7 +98,7 @@ export default function TrailSummaryScreen() {
           </Text>
           <Pressable
             style={styles.openPassportBtn}
-            onPress={() => router.replace('/(tabs)/passport')}
+            onPress={() => router.replace('/passport')}
           >
             <Text style={styles.openPassportBtnText}>Lihat Paspor Kuliner</Text>
             <Ionicons name="arrow-forward" size={14} color="#785A00" />

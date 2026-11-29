@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -37,14 +37,24 @@ export function CreateReviewModal({
   allowAllTenants = false,
 }: CreateReviewModalProps) {
   const insets = useSafeAreaInsets();
-  // Default: ulasan hanya untuk tenant yang pernah dikunjungi (tercatat lewat dwell).
+  // Default: ulasan untuk tenant yang pernah dikunjungi atau tenant yang sedang dibuka (initialPoiId).
   const visitedIds = useVisitedPoiIds();
   const pois = useMemo(
-    () => (allowAllTenants ? getPois() : getPois().filter((p) => visitedIds.has(p.id))),
-    [allowAllTenants, visitedIds],
+    () =>
+      allowAllTenants
+        ? getPois()
+        : getPois().filter((p) => visitedIds.has(p.id) || p.id === initialPoiId),
+    [allowAllTenants, visitedIds, initialPoiId],
   );
 
   const [selectedPoiId, setSelectedPoiId] = useState<string>(initialPoiId ?? '');
+
+  useEffect(() => {
+    if (visible && initialPoiId) {
+      setSelectedPoiId(initialPoiId);
+      setShowPoiPicker(false);
+    }
+  }, [visible, initialPoiId]);
   const [rating, setRating] = useState<1 | 2 | 3 | 4 | 5>(5);
   const [selectedMenuItems, setSelectedMenuItems] = useState<string[]>([]);
   const [reviewText, setReviewText] = useState('');
@@ -55,8 +65,13 @@ export function CreateReviewModal({
   const [showMenuPicker, setShowMenuPicker] = useState(false);
 
   const selectedPoi = useMemo(() => {
-    return pois.find((p) => p.id === selectedPoiId) || pois[0];
-  }, [pois, selectedPoiId]);
+    const targetId = selectedPoiId || initialPoiId;
+    return (
+      pois.find((p) => p.id === targetId) ||
+      (targetId ? getPois().find((p) => p.id === targetId) : undefined) ||
+      pois[0]
+    );
+  }, [pois, selectedPoiId, initialPoiId]);
 
   const handlePickImage = async () => {
     try {
