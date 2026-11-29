@@ -346,7 +346,7 @@ const styles = StyleSheet.create({
   headerLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: 14,
   },
   accentBadge: {
     width: 36,
@@ -359,13 +359,14 @@ const styles = StyleSheet.create({
   title: {
     fontFamily: fontFamily.bold,
     fontSize: 18,
+    lineHeight: 36,
     color: '#212121',
   },
   subtitle: {
     fontFamily: fontFamily.regular,
     fontSize: 12,
+    lineHeight: 24,
     color: '#8A8A8A',
-    marginTop: 1,
   },
   closeBtn: {
     padding: 4,
@@ -408,9 +409,9 @@ const styles = StyleSheet.create({
     color: '#212121',
   },
   statusPill: {
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 0,
+    borderRadius: 20,
   },
   statusActive: {
     backgroundColor: '#E6F4EA',
@@ -451,6 +452,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFF0DC',
     borderWidth: 1,
     borderColor: '#FFD7B5',
+    paddingVertical: 4,
   },
   actionBtnText: {
     fontFamily: fontFamily.bold,
@@ -463,15 +465,15 @@ const styles = StyleSheet.create({
     color: '#D96500',
   },
   closeFooterBtn: {
-    backgroundColor: '#F5F5F5',
+    backgroundColor: '#FF8316',
     borderRadius: 16,
-    paddingVertical: 12,
+    paddingVertical: 8,
     alignItems: 'center',
     marginTop: 4,
   },
   closeFooterBtnText: {
     fontFamily: fontFamily.medium,
-    fontSize: 14,
-    color: '#5E5E5E',
+    fontSize: 16,
+    color: '#fff',
   },
 });

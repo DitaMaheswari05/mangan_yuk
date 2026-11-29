@@ -185,10 +185,6 @@ export function ReviewDetailModal({ visible, onClose, review }: ReviewDetailModa
 
           {/* Action Buttons: Unduh / Bagikan Gambar */}
           <View style={styles.actionRow}>
-            <Pressable style={styles.moreActionBtn} onPress={onClose}>
-              <Ionicons name="ellipsis-vertical" size={20} color="#FFFFFF" />
-            </Pressable>
-
             <Pressable style={styles.downloadBtn} onPress={handleShareOrDownload}>
               <Ionicons name="download-outline" size={20} color="#E66B00" />
               <Text style={styles.downloadBtnText}>Unduh Gambar</Text>
@@ -390,7 +386,7 @@ const styles = StyleSheet.create({
     gap: 8,
     backgroundColor: '#FFFFFF',
     borderRadius: 30,
-    paddingVertical: 14,
+    paddingVertical: 8,
     elevation: 2,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
