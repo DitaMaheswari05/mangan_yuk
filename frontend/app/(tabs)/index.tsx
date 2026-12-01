@@ -26,6 +26,7 @@ import { ExploreModeController, getNearbyPoisSorted } from '@/features/geofence'
 import { haversineM, useUserLocation } from '@/features/location';
 import { AppStateRepository, PermissionService } from '@/features/onboarding';
 import { filterByHalalPreference, getAll, getPois } from '@/features/poi';
+import { AppSettingsRepository } from '@/features/settings';
 import { useVisitedPoiIds } from '@/features/visits';
 import { usePoiRatings, getPoiRating } from '@/features/passport';
 import { useAppStore } from '@/store/useAppStore';
@@ -140,6 +141,7 @@ export default function HomeScreen() {
     if (res.ok && res.data === 'granted') {
       await AppStateRepository.savePermissions({ locationForeground: 'granted' });
       setPermissions({ locationForeground: 'granted' });
+      await AppSettingsRepository.update({ locationEnabled: true });
     } else {
       await PermissionService.openAppSettings();
     }
@@ -181,6 +183,11 @@ export default function HomeScreen() {
 
     await ExploreModeController.stop();
   }, []);
+
+  // Lokasi dimatikan dari Pengaturan (atau izin dicabut) saat Mode Jelajah aktif.
+  useEffect(() => {
+    if (exploreMode && permission !== 'granted') void handleDeactivateExploreMode();
+  }, [exploreMode, permission, handleDeactivateExploreMode]);
 
   const selectedPoiDistanceM = useMemo(() => {
     if (!selectedPoi || !position) return null;

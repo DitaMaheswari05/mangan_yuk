@@ -6,16 +6,20 @@ import {
   Modal,
   Pressable,
   StyleSheet,
+  Switch,
   Text,
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { fontFamily } from '@/constants/theme';
+import { ExploreModeController } from '@/features/geofence';
+import { NotificationService } from '@/features/notifications';
 import {
   AppStateRepository,
   PermissionService,
   type PermStatus,
 } from '@/features/onboarding';
+import { AppSettingsRepository, useAppSettings } from '@/features/settings';
 import { useAppStore } from '@/store/useAppStore';
 
 type SettingsModalProps = {
@@ -23,121 +27,165 @@ type SettingsModalProps = {
   onClose: () => void;
 };
 
+type SettingKind = 'location' | 'notification';
+
+const BLOCKED_MESSAGE: Record<SettingKind, string> = {
+  notification:
+    'Izin notifikasi sedang diblokir oleh sistem HP. Izinkan notifikasi untuk Mangan Yuk di pengaturan HP, lalu nyalakan lagi.',
+  location:
+    'Izin lokasi sedang diblokir oleh sistem HP. Izinkan lokasi untuk Mangan Yuk di pengaturan HP, lalu nyalakan lagi.',
+};
+
 export function SettingsModal({ visible, onClose }: SettingsModalProps) {
   const permissions = useAppStore((s) => s.permissions);
   const setPermissions = useAppStore((s) => s.setPermissions);
+  const appSettings = useAppSettings();
 
   const [locationStatus, setLocationStatus] = useState<PermStatus>(permissions.locationForeground);
   const [notificationStatus, setNotificationStatus] = useState<PermStatus>(permissions.notification);
-  const [loadingAction, setLoadingAction] = useState<'location' | 'notification' | null>(null);
+  const [loadingAction, setLoadingAction] = useState<SettingKind | null>(null);
+  const [blocked, setBlocked] = useState<SettingKind | null>(null);
 
-  // Perbarui status izin saat modal dibuka atau saat kembali dari app settings sistem
-  const refreshStatuses = useCallback(async () => {
-    try {
-      const [loc, notif] = await Promise.all([
-        PermissionService.getLocationStatus(),
-        PermissionService.getNotificationStatus(),
-      ]);
-      setLocationStatus((prev) => (prev !== loc ? loc : prev));
-      setNotificationStatus((prev) => (prev !== notif ? notif : prev));
+  // Izin OS bisa berubah dari luar app, jadi dibaca ulang saat modal dibuka dan saat app kembali aktif.
+  const applyStatuses = useCallback(
+    ([loc, notif]: [PermStatus, PermStatus]) => {
+      setLocationStatus(loc);
+      setNotificationStatus(notif);
       setPermissions({ locationForeground: loc, notification: notif });
       void AppStateRepository.savePermissions({ locationForeground: loc, notification: notif });
-    } catch {
-      // abaikan fallback
-    }
-  }, [setPermissions]);
+    },
+    [setPermissions],
+  );
 
-  useEffect(() => {
-    let isMounted = true;
-    if (visible) {
-      void Promise.all([
-        PermissionService.getLocationStatus(),
-        PermissionService.getNotificationStatus(),
-      ]).then(([loc, notif]) => {
-        if (!isMounted) return;
-        setLocationStatus((prev) => (prev !== loc ? loc : prev));
-        setNotificationStatus((prev) => (prev !== notif ? notif : prev));
-        setPermissions({ locationForeground: loc, notification: notif });
-        void AppStateRepository.savePermissions({ locationForeground: loc, notification: notif });
-      });
-    }
+  const refreshStatuses = useCallback(() => {
+    let current = true;
+    void Promise.all([
+      PermissionService.getLocationStatus(),
+      PermissionService.getNotificationStatus(),
+    ]).then((statuses) => {
+      if (current) applyStatuses(statuses);
+    });
     return () => {
-      isMounted = false;
+      current = false;
     };
-  }, [visible, setPermissions]);
+  }, [applyStatuses]);
 
   useEffect(() => {
-    const handleAppStateChange = (nextAppState: AppStateStatus) => {
-      if (nextAppState === 'active' && visible) {
-        void refreshStatuses();
-      }
-    };
+    if (visible) return refreshStatuses();
+  }, [visible, refreshStatuses]);
 
-    const sub = AppState.addEventListener('change', handleAppStateChange);
+  const handleClose = () => {
+    setBlocked(null);
+    onClose();
+  };
+
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (nextAppState: AppStateStatus) => {
+      if (nextAppState === 'active' && visible) refreshStatuses();
+    });
     return () => {
       sub.remove();
     };
   }, [visible, refreshStatuses]);
 
-  // Handler Edit / Aktifkan Notifikasi
-  const handleToggleNotification = async () => {
-    setLoadingAction('notification');
+  const ensureNotificationPermission = async (): Promise<boolean> => {
+    if (notificationStatus === 'granted') return true;
+    const res = await PermissionService.requestNotification();
+    const status: PermStatus = res.ok ? res.data : 'denied';
+    setNotificationStatus(status);
+    setPermissions({ notification: status });
+    await AppStateRepository.savePermissions({ notification: status });
+    return status === 'granted';
+  };
+
+  const ensureLocationPermission = async (): Promise<boolean> => {
+    if (locationStatus === 'granted') return true;
+    const res = await PermissionService.requestLocationForeground();
+    const status: PermStatus = res.ok ? res.data : 'denied';
+    setLocationStatus(status);
+    setPermissions({ locationForeground: status });
+    await AppStateRepository.savePermissions({ locationForeground: status });
+    return status === 'granted';
+  };
+
+  // Menyalakan hanya memunculkan dialog izin sistem bila perlu; tidak pernah membuka halaman pengaturan Android.
+  const handleToggle = async (kind: SettingKind, next: boolean) => {
+    setLoadingAction(kind);
+    setBlocked(null);
     try {
-      if (notificationStatus !== 'granted') {
-        const res = await PermissionService.requestNotification();
-        if (res.ok && res.data === 'granted') {
-          setNotificationStatus('granted');
-          setPermissions({ notification: 'granted' });
-          await AppStateRepository.savePermissions({ notification: 'granted' });
-        } else {
-          // Jika ditolak oleh OS/pengguna sebelumnya, buka halaman pengaturan sistem
-          await PermissionService.openAppSettings();
+      if (kind === 'notification') {
+        if (!next) {
+          await AppSettingsRepository.update({ notificationsEnabled: false });
+          await NotificationService.dismissPersistentExploreNotification();
+          return;
         }
-      } else {
-        // Jika sudah aktif, buka pengaturan aplikasi di perangkat untuk mengedit
-        await PermissionService.openAppSettings();
+        if (!(await ensureNotificationPermission())) {
+          setBlocked('notification');
+          return;
+        }
+        await AppSettingsRepository.update({ notificationsEnabled: true });
+        return;
       }
+
+      if (!next) {
+        if (ExploreModeController.isActive()) await ExploreModeController.stop();
+        await AppSettingsRepository.update({ locationEnabled: false });
+        return;
+      }
+      if (!(await ensureLocationPermission())) {
+        setBlocked('location');
+        return;
+      }
+      await AppSettingsRepository.update({ locationEnabled: true });
     } finally {
       setLoadingAction(null);
     }
   };
 
-  // Handler Edit / Aktifkan Lokasi
-  const handleToggleLocation = async () => {
-    setLoadingAction('location');
-    try {
-      if (locationStatus !== 'granted') {
-        const res = await PermissionService.requestLocationForeground();
-        if (res.ok && res.data === 'granted') {
-          setLocationStatus('granted');
-          setPermissions({ locationForeground: 'granted' });
-          await AppStateRepository.savePermissions({ locationForeground: 'granted' });
-        } else {
-          // Jika ditolak oleh OS/pengguna sebelumnya, buka halaman pengaturan sistem
-          await PermissionService.openAppSettings();
-        }
-      } else {
-        // Jika sudah aktif, buka pengaturan aplikasi di perangkat untuk mengedit
-        await PermissionService.openAppSettings();
-      }
-    } finally {
-      setLoadingAction(null);
-    }
-  };
+  const isNotifOn = appSettings.notificationsEnabled && notificationStatus === 'granted';
+  const isLocOn = appSettings.locationEnabled && locationStatus === 'granted';
 
-  const isNotifGranted = notificationStatus === 'granted';
-  const isLocGranted = locationStatus === 'granted';
+  const renderSetting = (
+    kind: SettingKind,
+    opts: {
+      on: boolean;
+      name: string;
+      description: string;
+      iconOn: keyof typeof Ionicons.glyphMap;
+      iconOff: keyof typeof Ionicons.glyphMap;
+    },
+  ) => (
+    <View style={styles.settingCard}>
+      <View style={styles.iconCircle}>
+        <Ionicons name={opts.on ? opts.iconOn : opts.iconOff} size={24} color="#FF8316" />
+      </View>
+      <View style={styles.settingTextCol}>
+        <View style={styles.labelRow}>
+          <Text style={styles.settingName}>{opts.name}</Text>
+          {loadingAction === kind ? (
+            <ActivityIndicator size="small" color="#FF8316" style={styles.switchSpinner} />
+          ) : (
+            <Switch
+              value={opts.on}
+              onValueChange={(next) => void handleToggle(kind, next)}
+              disabled={loadingAction !== null}
+              trackColor={{ false: '#D9D9D9', true: '#FFC69D' }}
+              thumbColor={opts.on ? '#FF8316' : '#F5F5F5'}
+              ios_backgroundColor="#D9D9D9"
+              accessibilityLabel={opts.name}
+            />
+          )}
+        </View>
+        <Text style={styles.settingDesc}>{opts.description}</Text>
+        {blocked === kind ? <Text style={styles.blockedText}>{BLOCKED_MESSAGE[kind]}</Text> : null}
+      </View>
+    </View>
+  );
 
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="fade"
-      onRequestClose={onClose}
-    >
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={handleClose}>
       <View style={styles.backdrop}>
         <View style={styles.card}>
-          {/* Header Modal */}
           <View style={styles.headerRow}>
             <View style={styles.headerLeft}>
               <View style={styles.accentBadge}>
@@ -145,12 +193,12 @@ export function SettingsModal({ visible, onClose }: SettingsModalProps) {
               </View>
               <View>
                 <Text style={styles.title}>Pengaturan</Text>
-                <Text style={styles.subtitle}>Kelola izin notifikasi dan lokasi</Text>
+                <Text style={styles.subtitle}>Nyalakan atau matikan notifikasi dan lokasi</Text>
               </View>
             </View>
             <Pressable
               style={styles.closeBtn}
-              onPress={onClose}
+              onPress={handleClose}
               hitSlop={8}
               accessibilityRole="button"
               accessibilityLabel="Tutup pengaturan"
@@ -159,151 +207,28 @@ export function SettingsModal({ visible, onClose }: SettingsModalProps) {
             </Pressable>
           </View>
 
-          {/* List Dua Tombol Pengaturan */}
           <View style={styles.content}>
-            {/* 1. Tombol Edit / Aktifkan Notifikasi */}
-            <View style={styles.settingCard}>
-              <View style={styles.iconCircle}>
-                <Ionicons
-                  name={isNotifGranted ? 'notifications' : 'notifications-outline'}
-                  size={24}
-                  color="#FF8316"
-                />
-              </View>
-              <View style={styles.settingTextCol}>
-                <View style={styles.labelRow}>
-                  <Text style={styles.settingName}>Notifikasi</Text>
-                  <View
-                    style={[
-                      styles.statusPill,
-                      isNotifGranted ? styles.statusActive : styles.statusInactive,
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.statusText,
-                        isNotifGranted ? styles.statusTextActive : styles.statusTextInactive,
-                      ]}
-                    >
-                      {isNotifGranted ? 'Aktif' : 'Nonaktif'}
-                    </Text>
-                  </View>
-                </View>
-                <Text style={styles.settingDesc}>
-                  Dapatkan info rekomendasi kuliner dan pemberitahuan saat sampai di tenant.
-                </Text>
-                <Pressable
-                  style={[
-                    styles.actionBtn,
-                    isNotifGranted ? styles.actionBtnEdit : styles.actionBtnActivate,
-                  ]}
-                  onPress={handleToggleNotification}
-                  disabled={loadingAction === 'notification'}
-                  accessibilityRole="button"
-                  accessibilityLabel="Edit atau aktifkan notifikasi"
-                >
-                  {loadingAction === 'notification' ? (
-                    <ActivityIndicator
-                      size="small"
-                      color={isNotifGranted ? '#FF8316' : '#FFFFFF'}
-                    />
-                  ) : (
-                    <>
-                      <Ionicons
-                        name={isNotifGranted ? 'options-outline' : 'notifications-circle'}
-                        size={16}
-                        color={isNotifGranted ? '#FF8316' : '#FFFFFF'}
-                      />
-                      <Text
-                        style={[
-                          styles.actionBtnText,
-                          isNotifGranted
-                            ? styles.actionBtnTextEdit
-                            : styles.actionBtnTextActivate,
-                        ]}
-                      >
-                        {isNotifGranted ? 'Edit Pengaturan Notifikasi' : 'Aktifkan Notifikasi'}
-                      </Text>
-                    </>
-                  )}
-                </Pressable>
-              </View>
-            </View>
-
-            {/* 2. Tombol Edit / Aktifkan Lokasi */}
-            <View style={styles.settingCard}>
-              <View style={styles.iconCircle}>
-                <Ionicons
-                  name={isLocGranted ? 'location' : 'location-outline'}
-                  size={24}
-                  color="#FF8316"
-                />
-              </View>
-              <View style={styles.settingTextCol}>
-                <View style={styles.labelRow}>
-                  <Text style={styles.settingName}>Lokasi (GPS)</Text>
-                  <View
-                    style={[
-                      styles.statusPill,
-                      isLocGranted ? styles.statusActive : styles.statusInactive,
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.statusText,
-                        isLocGranted ? styles.statusTextActive : styles.statusTextInactive,
-                      ]}
-                    >
-                      {isLocGranted ? 'Aktif' : 'Nonaktif'}
-                    </Text>
-                  </View>
-                </View>
-                <Text style={styles.settingDesc}>
-                  Digunakan untuk fitur Mode Jelajah, panduan kompas rute, dan deteksi tenant terdekat.
-                </Text>
-                <Pressable
-                  style={[
-                    styles.actionBtn,
-                    isLocGranted ? styles.actionBtnEdit : styles.actionBtnActivate,
-                  ]}
-                  onPress={handleToggleLocation}
-                  disabled={loadingAction === 'location'}
-                  accessibilityRole="button"
-                  accessibilityLabel="Edit atau aktifkan lokasi"
-                >
-                  {loadingAction === 'location' ? (
-                    <ActivityIndicator
-                      size="small"
-                      color={isLocGranted ? '#FF8316' : '#FFFFFF'}
-                    />
-                  ) : (
-                    <>
-                      <Ionicons
-                        name={isLocGranted ? 'options-outline' : 'navigate-circle'}
-                        size={16}
-                        color={isLocGranted ? '#FF8316' : '#FFFFFF'}
-                      />
-                      <Text
-                        style={[
-                          styles.actionBtnText,
-                          isLocGranted
-                            ? styles.actionBtnTextEdit
-                            : styles.actionBtnTextActivate,
-                        ]}
-                      >
-                        {isLocGranted ? 'Edit Pengaturan Lokasi' : 'Aktifkan Lokasi'}
-                      </Text>
-                    </>
-                  )}
-                </Pressable>
-              </View>
-            </View>
+            {renderSetting('notification', {
+              on: isNotifOn,
+              name: 'Notifikasi',
+              description:
+                'Dapatkan info rekomendasi kuliner dan pemberitahuan saat sampai di tenant.',
+              iconOn: 'notifications',
+              iconOff: 'notifications-off-outline',
+            })}
+            {renderSetting('location', {
+              on: isLocOn,
+              name: 'Lokasi (GPS)',
+              description:
+                'Digunakan untuk Mode Jelajah, panduan kompas rute, dan deteksi tenant terdekat.',
+              iconOn: 'location',
+              iconOff: 'location-outline',
+            })}
           </View>
 
-          {/* Footer Tombol Tutup */}
           <Pressable
             style={styles.closeFooterBtn}
-            onPress={onClose}
+            onPress={handleClose}
             accessibilityRole="button"
             accessibilityLabel="Tutup modal pengaturan"
           >
@@ -408,61 +333,21 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: '#212121',
   },
-  statusPill: {
-    paddingHorizontal: 10,
-    paddingVertical: 0,
-    borderRadius: 20,
-  },
-  statusActive: {
-    backgroundColor: '#E6F4EA',
-  },
-  statusInactive: {
-    backgroundColor: '#F1F3F4',
-  },
-  statusText: {
-    fontFamily: fontFamily.bold,
-    fontSize: 11,
-  },
-  statusTextActive: {
-    color: '#137333',
-  },
-  statusTextInactive: {
-    color: '#5F6368',
+  switchSpinner: {
+    marginRight: 12,
   },
   settingDesc: {
     fontFamily: fontFamily.regular,
     fontSize: 12,
     color: '#6B6B6B',
     lineHeight: 16,
-    marginBottom: 10,
   },
-  actionBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    borderRadius: 12,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-  },
-  actionBtnActivate: {
-    backgroundColor: '#FF8316',
-  },
-  actionBtnEdit: {
-    backgroundColor: '#FFF0DC',
-    borderWidth: 1,
-    borderColor: '#FFD7B5',
-    paddingVertical: 4,
-  },
-  actionBtnText: {
-    fontFamily: fontFamily.bold,
+  blockedText: {
+    fontFamily: fontFamily.regular,
     fontSize: 12,
-  },
-  actionBtnTextActivate: {
-    color: '#FFFFFF',
-  },
-  actionBtnTextEdit: {
-    color: '#D96500',
+    lineHeight: 16,
+    color: '#BA1A1A',
+    marginTop: 6,
   },
   closeFooterBtn: {
     backgroundColor: '#FF8316',

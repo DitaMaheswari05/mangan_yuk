@@ -11,6 +11,7 @@ import {
 import areaJson from '@/data/area.json';
 import { PermissionService, type PermStatus } from '@/features/onboarding';
 import { getArea } from '@/features/poi';
+import { AppSettingsRepository } from '@/features/settings';
 import {
   bearingDeg,
   computeAreaStatus,
@@ -72,6 +73,16 @@ const USE_DEV_SUDIRMAN_COORDINATE = __DEV__ && process.env.EXPO_PUBLIC_MOCK_LOCA
 /** true jika lokasi palsu (dev) aktif; background updates GPS asli tidak dinyalakan. */
 export const IS_MOCK_LOCATION = USE_DEV_SUDIRMAN_COORDINATE;
 
+const LOCATION_OFF_MESSAGE = 'Lokasi dimatikan dari pengaturan aplikasi.';
+
+async function locationEnabledInApp(): Promise<boolean> {
+  try {
+    return (await AppSettingsRepository.get()).locationEnabled;
+  } catch {
+    return true;
+  }
+}
+
 function toUserPosition(loc: {
   coords: { latitude: number; longitude: number; accuracy: number | null };
   timestamp: number;
@@ -94,6 +105,10 @@ export const LocationService = {
    * Fix pertama posisi pengguna; timeout default 10000 ms (F01-AC1) → LOCATION_TIMEOUT.
    */
   async getCurrentPosition(opts?: { timeoutMs?: number }): Promise<Result<UserPosition>> {
+    if (!(await locationEnabledInApp())) {
+      return fail('PERMISSION_DENIED', LOCATION_OFF_MESSAGE);
+    }
+
     if (USE_DEV_SUDIRMAN_COORDINATE) {
       return ok({
         coordinate: { ...DEV_SUDIRMAN_COORDINATE },
@@ -153,6 +168,12 @@ export const LocationService = {
     onUpdate: (p: UserPosition) => void,
     onError: (e: AppError) => void,
   ): Promise<Result<() => void>> {
+    if (!(await locationEnabledInApp())) {
+      const err: AppError = { code: 'PERMISSION_DENIED', message: LOCATION_OFF_MESSAGE };
+      onError(err);
+      return { ok: false, error: err };
+    }
+
     if (USE_DEV_SUDIRMAN_COORDINATE) {
       const initialPos: UserPosition = {
         coordinate: { ...DEV_SUDIRMAN_COORDINATE },
@@ -290,6 +311,18 @@ export function useUserLocation(): UserLocationState {
       areaRef.current = areaRes.data;
     }
 
+    if (!(await locationEnabledInApp())) {
+      areaStatusRef.current = 'UNKNOWN';
+      setState({
+        permission: 'denied',
+        position: null,
+        areaStatus: 'UNKNOWN',
+        distanceToAreaM: null,
+        error: { code: 'PERMISSION_DENIED', message: LOCATION_OFF_MESSAGE },
+      });
+      return;
+    }
+
     if (USE_DEV_SUDIRMAN_COORDINATE) {
       applyPosition({
         coordinate: { ...DEV_SUDIRMAN_COORDINATE },
@@ -352,10 +385,20 @@ export function useUserLocation(): UserLocationState {
         startTracking();
       }
     });
+    let locationEnabled: boolean | null = null;
+    void AppSettingsRepository.get().then((settings) => {
+      locationEnabled ??= settings.locationEnabled;
+    });
+    const unsubscribeSettings = AppSettingsRepository.subscribe((settings) => {
+      if (!active || settings.locationEnabled === locationEnabled) return;
+      locationEnabled = settings.locationEnabled;
+      void startTracking();
+    });
 
     return () => {
       active = false;
       sub.remove();
+      unsubscribeSettings();
       stopWatching();
     };
   }, [startTracking, stopWatching]);
