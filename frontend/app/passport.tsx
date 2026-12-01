@@ -24,6 +24,7 @@ import {
 import { CreateReviewModal } from '@/components/passport/CreateReviewModal';
 import { ReviewDetailModal } from '@/components/passport/ReviewDetailModal';
 import { StampBadge } from '@/components/passport/StampBadge';
+import { useVisitedPoiIds } from '@/features/visits';
 import trailsJson from '@/data/trails.json';
 import { formatRelativeTime } from '@/lib/time';
 import type { Poi, Trail } from '@/types/content';
@@ -40,6 +41,8 @@ export default function PassportScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [createModalVisible, setCreateModalVisible] = useState(false);
   const [selectedReview, setSelectedReview] = useState<PoiReview | null>(null);
+  const visitedPoiIds = useVisitedPoiIds();
+  const canReview = visitedPoiIds.size > 0;
 
   const loadData = useCallback(async () => {
     try {
@@ -256,22 +259,29 @@ export default function PassportScreen() {
         }
       />
 
-      {/* Floating Bottom Button: Tambah Ulasan Sesuai Figma */}
+      {/* Ulasan hanya untuk tenant yang sudah dikunjungi. */}
       <View style={[styles.bottomBtnWrapper, { paddingBottom: Math.max(insets.bottom, 16) }]}>
-        <Pressable
-          style={styles.addReviewBtn}
-          onPress={() => setCreateModalVisible(true)}
-          accessibilityRole="button"
-          accessibilityLabel="Tambah ulasan baru"
-        >
-          <Ionicons name="add" size={22} color="#FFFFFF" />
-          <Text style={styles.addReviewBtnText}>Tambah Ulasan</Text>
-        </Pressable>
+        {canReview ? (
+          <Pressable
+            style={styles.addReviewBtn}
+            onPress={() => setCreateModalVisible(true)}
+            accessibilityRole="button"
+            accessibilityLabel="Tambah ulasan baru"
+          >
+            <Ionicons name="add" size={22} color="#FFFFFF" />
+            <Text style={styles.addReviewBtnText}>Tambah Ulasan</Text>
+          </Pressable>
+        ) : (
+          <View style={styles.reviewLockedBox}>
+            <Ionicons name="footsteps-outline" size={18} color="#A86A3A" />
+            <Text style={styles.reviewLockedText}>
+              Kunjungi tenant dulu, lalu ulasanmu bisa ditulis di sini.
+            </Text>
+          </View>
+        )}
       </View>
 
-      {/* Modal Buat Ulasan */}
       <CreateReviewModal
-        allowAllTenants
         visible={createModalVisible}
         onClose={() => setCreateModalVisible(false)}
         onSuccess={(newReview) => {
@@ -556,5 +566,21 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     includeFontPadding: false,
     textAlignVertical: 'center',
+  },
+  reviewLockedBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: '#FFF4EA',
+    borderRadius: 16,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+  },
+  reviewLockedText: {
+    flex: 1,
+    fontFamily: fontFamily.regular,
+    fontSize: 13,
+    lineHeight: 18,
+    color: '#5A4136',
   },
 });

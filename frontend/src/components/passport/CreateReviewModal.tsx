@@ -25,8 +25,6 @@ interface CreateReviewModalProps {
   onClose: () => void;
   onSuccess: (newReview: PoiReview) => void;
   initialPoiId?: string;
-  /** true → semua tenant bisa dipilih, tanpa harus pernah dikunjungi (tombol Tambah Ulasan di paspor). */
-  allowAllTenants?: boolean;
 }
 
 export function CreateReviewModal({
@@ -34,17 +32,13 @@ export function CreateReviewModal({
   onClose,
   onSuccess,
   initialPoiId,
-  allowAllTenants = false,
 }: CreateReviewModalProps) {
   const insets = useSafeAreaInsets();
-  // Default: ulasan untuk tenant yang pernah dikunjungi atau tenant yang sedang dibuka (initialPoiId).
+  // Hanya tenant yang sudah dikunjungi; initialPoiId datang dari halaman tenant yang sudah memastikan kedatangan.
   const visitedIds = useVisitedPoiIds();
   const pois = useMemo(
-    () =>
-      allowAllTenants
-        ? getPois()
-        : getPois().filter((p) => visitedIds.has(p.id) || p.id === initialPoiId),
-    [allowAllTenants, visitedIds, initialPoiId],
+    () => getPois().filter((p) => visitedIds.has(p.id) || p.id === initialPoiId),
+    [visitedIds, initialPoiId],
   );
 
   const [selectedPoiId, setSelectedPoiId] = useState<string>(initialPoiId ?? '');
@@ -66,11 +60,7 @@ export function CreateReviewModal({
 
   const selectedPoi = useMemo(() => {
     const targetId = selectedPoiId || initialPoiId;
-    return (
-      pois.find((p) => p.id === targetId) ||
-      (targetId ? getPois().find((p) => p.id === targetId) : undefined) ||
-      pois[0]
-    );
+    return pois.find((p) => p.id === targetId) || pois[0];
   }, [pois, selectedPoiId, initialPoiId]);
 
   const handlePickImage = async () => {
