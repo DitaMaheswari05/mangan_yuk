@@ -11,9 +11,11 @@ import {
   notifyNearbyPoi,
   notifyRecommendations,
   notifyTrailOverstay,
+  POI_AUTOPLAY_CATEGORY,
   POI_PROXIMITY_CATEGORY,
   showPersistentExploreNotification,
 } from '../index';
+import { AppSettingsRepository } from '@/features/settings';
 
 const mockSetNotificationHandler = jest.fn((..._args: unknown[]) => {});
 const mockSetNotificationChannelAsync = jest.fn(async (..._args: unknown[]) => {});
@@ -49,8 +51,9 @@ const samplePoi = {
 } as Poi;
 
 describe('NotificationService', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     jest.clearAllMocks();
+    await AppSettingsRepository.update({ notificationsEnabled: true });
     mockGetPermissionsAsync.mockResolvedValue({ status: 'granted' });
     mockRequestPermissionsAsync.mockResolvedValue({ status: 'granted' });
   });
@@ -102,9 +105,26 @@ describe('NotificationService', () => {
     expect(mockSetNotificationCategoryAsync).toHaveBeenCalledWith(
       POI_PROXIMITY_CATEGORY,
       expect.arrayContaining([
-        expect.objectContaining({ identifier: ACTION_LISTEN }),
+        expect.objectContaining({ identifier: ACTION_LISTEN, buttonTitle: 'Dengarkan ceritanya!' }),
         expect.objectContaining({ identifier: ACTION_SKIP }),
       ]),
+    );
+    expect(mockSetNotificationCategoryAsync).toHaveBeenCalledWith(POI_AUTOPLAY_CATEGORY, [
+      expect.objectContaining({ identifier: ACTION_SKIP, buttonTitle: 'Hentikan Audio' }),
+    ]);
+  });
+
+  it('notifyNearbyPoi memakai teks & tombol kartu FE "Kamu sampai di … / Dengarkan ceritanya!"', async () => {
+    await notifyNearbyPoi(samplePoi, 12);
+
+    expect(mockScheduleNotificationAsync).toHaveBeenCalledWith(
+      expect.objectContaining({
+        content: expect.objectContaining({
+          title: 'Kamu sudah sampai di Pisang Goreng Kipas!',
+          body: 'Camilan · Mau dengar cerita kulinernya?',
+          categoryIdentifier: POI_PROXIMITY_CATEGORY,
+        }),
+      }),
     );
   });
 
@@ -115,12 +135,12 @@ describe('NotificationService', () => {
       expect.objectContaining({
         identifier: 'poi-nearby-P01',
         content: expect.objectContaining({
-          title: 'Kamu mendekati Pisang Goreng Kipas',
-          body: expect.stringContaining('Memutar narasi otomatis (Mode Jalan)'),
+          title: 'Kamu sudah sampai di Pisang Goreng Kipas!',
+          body: expect.stringContaining('sedang diputar (Mode Jalan)'),
           priority: 'max',
           interruptionLevel: 'timeSensitive',
           channelId: GEOFENCE_CHANNEL_ID,
-          categoryIdentifier: POI_PROXIMITY_CATEGORY,
+          categoryIdentifier: POI_AUTOPLAY_CATEGORY,
           data: expect.objectContaining({
             type: 'poi-geofence-enter',
             poiId: 'P01',
@@ -137,6 +157,16 @@ describe('NotificationService', () => {
     mockRequestPermissionsAsync.mockResolvedValueOnce({ status: 'denied' });
 
     await notifyNearbyPoi(samplePoi, 10);
+
+    expect(mockScheduleNotificationAsync).not.toHaveBeenCalled();
+  });
+
+  it('tidak mengirim notifikasi apa pun bila notifikasi dimatikan dari pengaturan app', async () => {
+    await AppSettingsRepository.update({ notificationsEnabled: false });
+
+    await notifyNearbyPoi(samplePoi, 10);
+    await notifyAreaEntry('Sudirman Street Food');
+    await showPersistentExploreNotification();
 
     expect(mockScheduleNotificationAsync).not.toHaveBeenCalled();
   });

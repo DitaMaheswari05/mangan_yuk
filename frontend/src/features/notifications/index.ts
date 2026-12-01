@@ -1,5 +1,6 @@
 // F02, F04 – Notifikasi lokal saat Mode Jelajah aktif (permanen/ongoing) & saat masuk geofence POI.
 import { Platform } from 'react-native';
+import { AppSettingsRepository } from '@/features/settings';
 import type { Poi } from '@/types/content';
 
 export const EXPLORE_CHANNEL_ID = 'manganyuk-explore-mode-v2';
@@ -11,11 +12,21 @@ export const EXPLORE_NOTIFICATION_ID = 'manganyuk-explore-active-notification';
 
 // F04 – Notifikasi proximity punya tombol aksi agar bisa direspons dari lock screen.
 export const POI_PROXIMITY_CATEGORY = 'poi-proximity';
+// Mode Jalan sudah memutar cerita otomatis, jadi tombolnya cukup untuk menghentikan audio.
+export const POI_AUTOPLAY_CATEGORY = 'poi-proximity-autoplay';
 export const ACTION_LISTEN = 'LISTEN';
 export const ACTION_SKIP = 'SKIP';
 
 let handlerConfigured = false;
 let activeExploreNotifId: string | null = null;
+
+async function notificationsEnabledInApp(): Promise<boolean> {
+  try {
+    return (await AppSettingsRepository.get()).notificationsEnabled;
+  } catch {
+    return true;
+  }
+}
 
 function getNotificationsModule(): typeof import('expo-notifications') | null {
   try {
@@ -85,12 +96,19 @@ export async function ensureNotificationSetup(): Promise<void> {
     await Notifications.setNotificationCategoryAsync(POI_PROXIMITY_CATEGORY, [
       {
         identifier: ACTION_LISTEN,
-        buttonTitle: 'Dengar',
+        buttonTitle: 'Dengarkan ceritanya!',
         options: { opensAppToForeground: false },
       },
       {
         identifier: ACTION_SKIP,
         buttonTitle: 'Lewati',
+        options: { opensAppToForeground: false, isDestructive: true },
+      },
+    ]);
+    await Notifications.setNotificationCategoryAsync(POI_AUTOPLAY_CATEGORY, [
+      {
+        identifier: ACTION_SKIP,
+        buttonTitle: 'Hentikan Audio',
         options: { opensAppToForeground: false, isDestructive: true },
       },
     ]);
@@ -108,6 +126,7 @@ export async function showPersistentExploreNotification(opts?: {
 }): Promise<string | null> {
   const Notifications = getNotificationsModule();
   if (!Notifications) return null;
+  if (!(await notificationsEnabledInApp())) return null;
 
   try {
     await ensureNotificationSetup();
@@ -201,6 +220,7 @@ async function scheduleAlertNotification(opts: {
 }): Promise<void> {
   const Notifications = getNotificationsModule();
   if (!Notifications) return;
+  if (!(await notificationsEnabledInApp())) return;
 
   try {
     await ensureNotificationSetup();
@@ -232,26 +252,29 @@ async function scheduleAlertNotification(opts: {
 
 /**
  * F02 proximity event: pengguna masuk radius geofence tenant. Ketuk → buka kartu POI.
+ * Teks & tombol mengikuti kartu notifikasi di FE ("Kamu sampai di: … / Dengarkan ceritanya!").
  */
 export async function notifyNearbyPoi(
   poi: Poi,
   distanceM: number,
   options?: { autoPlaying?: boolean },
 ): Promise<void> {
-  const bodyText = options?.autoPlaying
-    ? `${poi.categoryLabel} · ~${distanceM} m. Memutar narasi otomatis (Mode Jalan).`
-    : `${poi.categoryLabel} · ~${distanceM} m. Mau dengar ceritanya?`;
+  const autoPlaying = options?.autoPlaying ?? false;
+  const bodyText = autoPlaying
+    ? `${poi.categoryLabel} · Cerita kulinernya sedang diputar (Mode Jalan).`
+    : `${poi.categoryLabel} · Mau dengar cerita kulinernya?`;
 
   await scheduleAlertNotification({
     identifier: `poi-nearby-${poi.id}`,
-    title: `Kamu mendekati ${poi.name}`,
+    title: `Kamu sudah sampai di ${poi.name}!`,
     body: bodyText,
-    categoryIdentifier: POI_PROXIMITY_CATEGORY,
+    categoryIdentifier: autoPlaying ? POI_AUTOPLAY_CATEGORY : POI_PROXIMITY_CATEGORY,
     data: {
       type: 'poi-geofence-enter',
       poiId: poi.id,
       url: `/poi/${poi.id}`,
-      autoPlaying: options?.autoPlaying ?? false,
+      autoPlaying,
+      distanceM,
     },
   });
 }
@@ -297,6 +320,7 @@ export async function notifyRecommendations(rec: {
 }): Promise<void> {
   const Notifications = getNotificationsModule();
   if (!Notifications || rec.items.length === 0) return;
+  if (!(await notificationsEnabledInApp())) return;
 
   const list = rec.items.map((i) => `${i.poiName} (~${i.distanceM} m)`).join(', ');
 
