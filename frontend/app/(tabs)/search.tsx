@@ -55,12 +55,14 @@ const TASTE_OPTIONS: { id: TasteTag; label: string }[] = [
 export default function SearchScreen() {
   const insets = useSafeAreaInsets();
   const { position } = useUserLocation();
+  const canSortByDistance = Boolean(position);
 
   const [query, setQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('semua');
   const [selectedTastes, setSelectedTastes] = useState<TasteTag[]>([]);
   const [selectedPriceBucket, setSelectedPriceBucket] = useState<PriceBucket | null>(null);
   const [openNowOnly, setOpenNowOnly] = useState(false);
+  const [nearestFirst, setNearestFirst] = useState(false);
   const [filterModalVisible, setFilterModalVisible] = useState(false);
   const poiRatings = usePoiRatings();
 
@@ -81,9 +83,9 @@ export default function SearchScreen() {
       priceBucket: selectedPriceBucket ?? undefined,
       openNow: openNowOnly || undefined,
       userCoordinate: position?.coordinate,
-      sortBy: query.trim() ? 'relevance' : 'distance',
+      sortBy: nearestFirst || !query.trim() ? 'distance' : 'relevance',
     });
-  }, [pois, query, selectedTastes, selectedPriceBucket, openNowOnly, position]);
+  }, [pois, query, selectedTastes, selectedPriceBucket, openNowOnly, nearestFirst, position]);
 
   // Filter kategori horizontal chip
   const filteredResults = useMemo(() => {
@@ -172,7 +174,8 @@ export default function SearchScreen() {
     (activeCategory !== 'semua' ? 1 : 0) +
     selectedTastes.length +
     (selectedPriceBucket ? 1 : 0) +
-    (openNowOnly ? 1 : 0);
+    (openNowOnly ? 1 : 0) +
+    (nearestFirst ? 1 : 0);
 
   const toggleTaste = (taste: TasteTag) => {
     setSelectedTastes((prev) =>
@@ -185,6 +188,7 @@ export default function SearchScreen() {
     setSelectedTastes([]);
     setSelectedPriceBucket(null);
     setOpenNowOnly(false);
+    setNearestFirst(false);
   };
 
   const renderResultItem = ({ item }: { item: SearchResultItem }) => {
@@ -362,6 +366,7 @@ export default function SearchScreen() {
       <View style={styles.statusBar}>
         <Text style={styles.statusCount}>
           Ditemukan <Text style={styles.statusCountBold}>{filteredResults.length}</Text> tenant
+          {nearestFirst && canSortByDistance ? ' · terdekat dulu' : ''}
         </Text>
       </View>
 
@@ -413,6 +418,33 @@ export default function SearchScreen() {
             </View>
 
             <ScrollView style={styles.modalBody} showsVerticalScrollIndicator={false}>
+              <Text style={styles.filterSectionTitle}>Jarak</Text>
+              <Pressable
+                style={[
+                  styles.openNowRow,
+                  nearestFirst && styles.openNowRowActive,
+                  !canSortByDistance && styles.optionRowDisabled,
+                ]}
+                onPress={() => setNearestFirst(!nearestFirst)}
+                disabled={!canSortByDistance}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: nearestFirst, disabled: !canSortByDistance }}
+              >
+                <View style={styles.openNowTextCol}>
+                  <Text style={styles.openNowTitle}>Terdekat</Text>
+                  <Text style={styles.openNowSubtitle}>
+                    {canSortByDistance
+                      ? 'Urutkan tenant dari yang paling dekat denganmu'
+                      : 'Butuh lokasi GPS aktif untuk mengurutkan jarak'}
+                  </Text>
+                </View>
+                <Ionicons
+                  name={nearestFirst ? 'checkbox' : 'square-outline'}
+                  size={22}
+                  color={nearestFirst ? '#FF8316' : '#8E7164'}
+                />
+              </Pressable>
+
               {/* Seksi Rentang Budget */}
               <Text style={styles.filterSectionTitle}>Rentang Budget</Text>
               <View style={styles.filterOptionsGrid}>
@@ -901,6 +933,9 @@ const styles = StyleSheet.create({
   openNowRowActive: {
     borderColor: '#FF8316',
     backgroundColor: '#FFF0DC',
+  },
+  optionRowDisabled: {
+    opacity: 0.5,
   },
   openNowTextCol: {
     flex: 1,
