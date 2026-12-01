@@ -23,6 +23,8 @@ export type AudioQueueStatus = {
   isPlaying: boolean;
   currentItem: AudioQueueItem | null;
   queue: AudioQueueItem[];
+  /** Ada audio yang masih akan berbunyi: pengumuman kedatangan atau item yang menunggu jeda. */
+  hasPending: boolean;
 };
 
 type QueueListener = (status: AudioQueueStatus) => void;
@@ -33,13 +35,25 @@ class AudioQueueService {
   private isProcessing = false;
   private pendingTimers = new Set<ReturnType<typeof setTimeout>>();
   private listeners = new Set<QueueListener>();
+  private announcing = false;
 
   public getStatus(): AudioQueueStatus {
     return {
       isPlaying: this.currentItem !== null,
       currentItem: this.currentItem,
       queue: [...this.queue],
+      hasPending: this.announcing || this.pendingTimers.size > 0,
     };
+  }
+
+  public isAnnouncing(): boolean {
+    return this.announcing;
+  }
+
+  public setAnnouncing(value: boolean): void {
+    if (this.announcing === value) return;
+    this.announcing = value;
+    this.notify();
   }
 
   public subscribe(listener: QueueListener): () => void {
@@ -91,6 +105,7 @@ class AudioQueueService {
       void this.enqueue(item);
     }, delayMs);
     this.pendingTimers.add(timer);
+    this.notify();
   }
 
   /**
@@ -132,6 +147,7 @@ class AudioQueueService {
     this.pendingTimers.forEach(clearTimeout);
     this.pendingTimers.clear();
     this.queue = [];
+    this.announcing = false;
     await this.stopCurrent();
   }
 
@@ -208,10 +224,19 @@ export async function announceArrival(
   poi: NonNullable<AudioQueueItem['poi']>,
 ): Promise<void> {
   await AudioQueue.stop();
-  const narrateLater = () =>
+  AudioQueue.setAnnouncing(true);
+  const narrateLater = () => {
+    // stop() saat ucapan kedatangan berbunyi membatalkan narasi yang menyusul.
+    if (!AudioQueue.isAnnouncing()) return;
     AudioQueue.enqueueAfter(
       { id: `narration-${poi.id}-${Date.now()}`, type: 'narration', title: poi.name, priority: 'high', poi },
       ARRIVAL_NARRATION_DELAY_MS,
     );
-  await speakArrivalCue(poi.name, { onDone: narrateLater, onError: narrateLater });
+    AudioQueue.setAnnouncing(false);
+  };
+  await speakArrivalCue(poi.name, {
+    onDone: narrateLater,
+    onError: narrateLater,
+    onStopped: () => AudioQueue.setAnnouncing(false),
+  });
 }

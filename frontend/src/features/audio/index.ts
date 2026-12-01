@@ -8,10 +8,10 @@ import {
   useAudioPlayerStatus,
   type AudioPlayer,
 } from 'expo-audio';
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { CONTENT_ASSETS } from '@/data/assets';
 import type { Poi } from '@/types/content';
-import { AudioQueue } from './queue';
+import { AudioQueue, type AudioQueueStatus } from './queue';
 
 /** assetKey ('poi-audio/P01.mp3') → modul aset bundel; null jika file belum diekspor. */
 export function resolveAsset(assetKey: string | null | undefined): number | null {
@@ -40,6 +40,8 @@ export type NarrationState = {
   positionSec: number;
   durationSec: number;
   toggle: () => void;
+  /** Hentikan narasi tenant ini beserta audio antrean (mis. narasi otomatis saat tiba). */
+  stop: () => void;
   seekTo: (sec: number) => void;
   seekBy: (deltaSec: number) => void;
 };
@@ -90,6 +92,13 @@ export function useNarration(poi: Pick<Poi, 'name' | 'audio'> | null | undefined
     player.play();
   }, [available, player, status.playing]);
 
+  const stop = useCallback(() => {
+    void AudioQueue.stop();
+    if (!available) return;
+    player.pause();
+    void player.seekTo(0);
+  }, [available, player]);
+
   const seekTo = useCallback(
     (sec: number) => {
       if (!available) return;
@@ -104,7 +113,13 @@ export function useNarration(poi: Pick<Poi, 'name' | 'audio'> | null | undefined
     [seekTo, status.currentTime],
   );
 
-  return { available, playing: status.playing, positionSec, durationSec, toggle, seekTo, seekBy };
+  return { available, playing: status.playing, positionSec, durationSec, toggle, stop, seekTo, seekBy };
+}
+
+export function useAudioQueueStatus(): AudioQueueStatus {
+  const [status, setStatus] = useState<AudioQueueStatus>(() => AudioQueue.getStatus());
+  useEffect(() => AudioQueue.subscribe(setStatus), []);
+  return status;
 }
 
 // F04 – Pemutar di luar komponen React, untuk tombol "Dengar" di notifikasi (lock screen /

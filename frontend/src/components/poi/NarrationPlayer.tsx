@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, fontFamily } from '@/constants/theme';
-import { formatClock, useNarration } from '@/features/audio';
+import { formatClock, useAudioQueueStatus, useNarration } from '@/features/audio';
 import type { Poi } from '@/types/content';
 
 const ACCENT = '#FF8316';
@@ -14,17 +14,29 @@ export type NarrationPlayerProps = {
   showSkip?: boolean;
 };
 
-/** F03 / PB08: play, pause, seek (ketuk bilah progres), mundur/maju 10 detik. */
+/** F03 / PB08: play, pause, stop, seek (ketuk bilah progres), mundur/maju 10 detik. */
 export function NarrationPlayer({ poi, showSkip = false }: NarrationPlayerProps) {
-  const { available, playing, positionSec, durationSec, toggle, seekTo, seekBy } = useNarration(poi);
+  const { available, playing, positionSec, durationSec, toggle, stop, seekTo, seekBy } = useNarration(poi);
+  const queue = useAudioQueueStatus();
   const [trackWidth, setTrackWidth] = useState(0);
   const progress = durationSec > 0 ? Math.min(1, positionSec / durationSec) : 0;
+  const canStop = playing || positionSec > 0 || queue.isPlaying || queue.hasPending;
 
   if (!available) {
     return (
       <View style={[styles.bar, styles.barDisabled]} accessibilityRole="text">
         <Ionicons name="volume-mute-outline" size={22} color="#9A9A9A" />
         <Text style={styles.unavailableText}>Audio cerita belum tersedia untuk tenant ini</Text>
+        {queue.isPlaying || queue.hasPending ? (
+          <Pressable
+            onPress={stop}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="Hentikan suara yang sedang diputar"
+          >
+            <Ionicons name="stop-circle" size={32} color={ACCENT} />
+          </Pressable>
+        ) : null}
       </View>
     );
   }
@@ -48,6 +60,17 @@ export function NarrationPlayer({ poi, showSkip = false }: NarrationPlayerProps)
         accessibilityLabel={playing ? 'Jeda cerita audio' : 'Putar cerita audio'}
       >
         <Ionicons name={playing ? 'pause-circle' : 'play-circle'} size={36} color={ACCENT} />
+      </Pressable>
+
+      <Pressable
+        onPress={stop}
+        disabled={!canStop}
+        hitSlop={8}
+        accessibilityRole="button"
+        accessibilityLabel="Hentikan cerita audio"
+        accessibilityState={{ disabled: !canStop }}
+      >
+        <Ionicons name="stop-circle" size={36} color={canStop ? ACCENT : '#D9C3B3'} />
       </Pressable>
 
       {showSkip ? (
