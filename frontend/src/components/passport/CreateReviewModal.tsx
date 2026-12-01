@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -42,13 +42,6 @@ export function CreateReviewModal({
   );
 
   const [selectedPoiId, setSelectedPoiId] = useState<string>(initialPoiId ?? '');
-
-  useEffect(() => {
-    if (visible && initialPoiId) {
-      setSelectedPoiId(initialPoiId);
-      setShowPoiPicker(false);
-    }
-  }, [visible, initialPoiId]);
   const [rating, setRating] = useState<1 | 2 | 3 | 4 | 5>(5);
   const [selectedMenuItems, setSelectedMenuItems] = useState<string[]>([]);
   const [reviewText, setReviewText] = useState('');
@@ -57,6 +50,17 @@ export function CreateReviewModal({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showPoiPicker, setShowPoiPicker] = useState(false);
   const [showMenuPicker, setShowMenuPicker] = useState(false);
+
+  // Saat modal dibuka dari halaman tenant, pilihan tenant dikunci ke tenant tersebut.
+  const [openedFor, setOpenedFor] = useState<string | null>(null);
+  const openKey = visible && initialPoiId ? initialPoiId : null;
+  if (openKey !== openedFor) {
+    setOpenedFor(openKey);
+    if (openKey) {
+      setSelectedPoiId(openKey);
+      setShowPoiPicker(false);
+    }
+  }
 
   const selectedPoi = useMemo(() => {
     const targetId = selectedPoiId || initialPoiId;
