@@ -193,7 +193,7 @@ export default function NavigateScreen() {
       // Auto-redirect langsung ke halaman detail tenant
       router.replace({
         pathname: '/poi/[id]',
-        params: { id: targetPoi.id, fromTrail: '1' },
+        params: { id: targetPoi.id, fromTrail: '1', arrived: '1' },
       });
       return;
     }

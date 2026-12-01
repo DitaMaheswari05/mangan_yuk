@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ArrivalAudioModal } from '@/components/poi/ArrivalAudioModal';
 import { NarrationPlayer } from '@/components/poi/NarrationPlayer';
 import { PoiReviewsSection } from '@/components/poi/PoiReviewsSection';
 import { colors, fontFamily } from '@/constants/theme';
@@ -37,9 +38,10 @@ function hoursByDay(slots: TimeSlot[]): { day: string; hours: string }[] {
 
 // F03 / PB08: Kartu detail POI multimodal (3 foto, menu & harga, jam buka, audio + transkrip), offline.
 export default function PoiDetailScreen() {
-  const { id, fromTrail } = useLocalSearchParams<{
+  const { id, fromTrail, arrived } = useLocalSearchParams<{
     id: string;
     fromTrail?: string;
+    arrived?: string;
   }>();
   const cleanId = sanitizePoiId(id);
   const poi = cleanId ? getPoiById(cleanId) : undefined;
@@ -60,6 +62,7 @@ export default function PoiDetailScreen() {
     <PoiDetail
       poi={poi}
       fromTrail={fromTrail === '1'}
+      justArrived={arrived === '1'}
       topInset={insets.top}
       bottomInset={insets.bottom}
     />
@@ -69,11 +72,13 @@ export default function PoiDetailScreen() {
 function PoiDetail({
   poi,
   fromTrail,
+  justArrived,
   topInset,
   bottomInset,
 }: {
   poi: Poi;
   fromTrail: boolean;
+  justArrived: boolean;
   topInset: number;
   bottomInset: number;
 }) {
@@ -85,6 +90,7 @@ function PoiDetail({
   const hours = useMemo(() => hoursByDay(poi.openingHours), [poi.openingHours]);
   const [photoIndex, setPhotoIndex] = useState(0);
   const [reviewModalVisible, setReviewModalVisible] = useState(false);
+  const [arrivalModalVisible, setArrivalModalVisible] = useState(justArrived);
   const today = new Date().getDay();
 
   // Cek apakah pengguna sudah sampai di tenant (dari navigasi/trail atau sudah dikunjungi)
@@ -233,6 +239,12 @@ function PoiDetail({
           )}
         </View>
       </ScrollView>
+
+      <ArrivalAudioModal
+        visible={arrivalModalVisible}
+        poi={poi}
+        onClose={() => setArrivalModalVisible(false)}
+      />
     </View>
   );
 }
