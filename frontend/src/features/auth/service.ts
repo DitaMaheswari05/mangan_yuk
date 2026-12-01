@@ -1,3 +1,4 @@
+import { notifyAccountChanged } from '@/storage/account';
 import { SECURE_KEYS, deleteSecure, loadSecure, saveSecure } from '@/storage/secure';
 import type { AuthSession, AuthUser, LoginCredentials, RegisterCredentials } from './types';
 
@@ -64,6 +65,7 @@ export const AuthService = {
       await deleteSecure(REMEMBER_ME_EMAIL_KEY);
     }
 
+    notifyAccountChanged();
     return session;
   },
 
@@ -94,6 +96,7 @@ export const AuthService = {
       await saveSecure(REFRESH_TOKEN_KEY, session.tokens.refreshToken);
     }
 
+    notifyAccountChanged();
     return session;
   },
 
@@ -104,5 +107,6 @@ export const AuthService = {
     await deleteSecure(USER_SESSION_KEY);
     await deleteSecure(ACCESS_TOKEN_KEY);
     await deleteSecure(REFRESH_TOKEN_KEY);
+    notifyAccountChanged();
   },
 };

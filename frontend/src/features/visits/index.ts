@@ -2,7 +2,7 @@
 // Disimpan di AsyncStorage sehingga tetap ada walau dwell terjadi saat app di background.
 
 import { useEffect, useState } from 'react';
-import { load, save } from '@/storage';
+import { accountScopedKey, load, onAccountChanged, save } from '@/storage';
 
 export type VisitRecord = {
   poiId: string;
@@ -20,7 +20,7 @@ const listeners = new Set<(visits: VisitMap) => void>();
 
 async function getAll(): Promise<VisitMap> {
   try {
-    return await load<VisitMap>(KEY, {});
+    return await load<VisitMap>(await accountScopedKey(KEY), {});
   } catch {
     return {};
   }
@@ -34,7 +34,7 @@ async function markVisited(poiId: string, at: number = Date.now()): Promise<Visi
     ? { ...prev, lastVisitedAt: iso, count: prev.count + 1 }
     : { poiId, firstVisitedAt: iso, lastVisitedAt: iso, count: 1 };
   const next = { ...visits, [poiId]: record };
-  await save(KEY, next);
+  await save(await accountScopedKey(KEY), next);
   listeners.forEach((l) => l(next));
   return record;
 }
@@ -44,7 +44,7 @@ async function isVisited(poiId: string): Promise<boolean> {
 }
 
 async function clear(): Promise<void> {
-  await save(KEY, {});
+  await save(await accountScopedKey(KEY), {});
   listeners.forEach((l) => l({}));
 }
 
@@ -61,9 +61,13 @@ export function useVisitedPoiIds(): Set<string> {
     };
     void getAll().then(apply);
     listeners.add(apply);
+    const unsubscribeAccount = onAccountChanged(() => {
+      void getAll().then(apply);
+    });
     return () => {
       active = false;
       listeners.delete(apply);
+      unsubscribeAccount();
     };
   }, []);
 

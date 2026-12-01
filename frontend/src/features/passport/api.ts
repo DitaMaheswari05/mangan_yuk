@@ -4,7 +4,7 @@
 
 import { getPoiById, getPois } from '@/features/poi';
 import { fail, ok, type ErrorCode, type Result } from '@/lib/result';
-import { load, save } from '@/storage';
+import { accountScopedKey, load, save } from '@/storage';
 import { loadSecure, SECURE_KEYS } from '@/storage/secure';
 import type { Trail } from '@/types/content';
 import { PoiRatingStore } from './ratings';
@@ -104,7 +104,8 @@ export const PassportReviewApi = {
    * Memuat state Paspor Kuliner lokal dari AsyncStorage.
    */
   async loadLocalPassport(): Promise<PassportState> {
-    const saved = await load<PassportState>(PASSPORT_STORAGE_KEY, INITIAL_PASSPORT_STATE);
+    const key = await accountScopedKey(PASSPORT_STORAGE_KEY);
+    const saved = await load<PassportState>(key, INITIAL_PASSPORT_STATE);
     return {
       stamps: saved.stamps ?? {},
       unlockedBadgeIds: saved.unlockedBadgeIds ?? [],
@@ -116,7 +117,7 @@ export const PassportReviewApi = {
    * Menyimpan state Paspor Kuliner ke AsyncStorage.
    */
   async saveLocalPassport(state: PassportState): Promise<void> {
-    await save(PASSPORT_STORAGE_KEY, state);
+    await save(await accountScopedKey(PASSPORT_STORAGE_KEY), state);
     PoiRatingStore.updateWithReviews(state.reviews ?? []);
   },
 
