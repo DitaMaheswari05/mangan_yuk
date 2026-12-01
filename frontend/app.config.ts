@@ -27,6 +27,15 @@ const config: ExpoConfig = {
       'expo-audio',
       { microphonePermission: false, recordAudioAndroid: false, enableBackgroundPlayback: true },
     ],
+    [
+      'expo-media-library',
+      {
+        photosPermission: false,
+        savePhotosPermission: 'Mangan Yuk menyimpan gambar stempel paspor kuliner ke galeri fotomu.',
+        isAccessMediaLocationEnabled: false,
+        granularPermissions: ['photo'],
+      },
+    ],
     '@maplibre/maplibre-react-native',
     [
       'expo-build-properties',
@@ -60,9 +69,17 @@ const config: ExpoConfig = {
       'POST_NOTIFICATIONS',
       'VIBRATE',
     ],
+    // Unduh stempel paspor hanya menulis ke galeri (writeOnly), jadi izin baca galeri tidak diperlukan.
+    // WRITE_EXTERNAL_STORAGE tetap dipakai untuk menyimpan di Android 9 ke bawah.
     blockedPermissions: [
       'android.permission.RECORD_AUDIO',
       'android.permission.READ_PHONE_STATE',
+      'android.permission.READ_EXTERNAL_STORAGE',
+      'android.permission.READ_MEDIA_IMAGES',
+      'android.permission.READ_MEDIA_VIDEO',
+      'android.permission.READ_MEDIA_AUDIO',
+      'android.permission.READ_MEDIA_VISUAL_USER_SELECTED',
+      'android.permission.ACCESS_MEDIA_LOCATION',
     ],
   },
 };

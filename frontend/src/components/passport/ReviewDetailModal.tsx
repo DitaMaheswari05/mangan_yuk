@@ -1,5 +1,6 @@
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
   Image,
   Modal,
@@ -12,6 +13,7 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import ViewShot, { captureRef } from 'react-native-view-shot';
+import * as MediaLibrary from 'expo-media-library';
 import * as Sharing from 'expo-sharing';
 import { fontFamily } from '@/constants/theme';
 import { resolveAsset } from '@/features/audio';
@@ -28,6 +30,7 @@ interface ReviewDetailModalProps {
 export function ReviewDetailModal({ visible, onClose, review }: ReviewDetailModalProps) {
   const insets = useSafeAreaInsets();
   const ticketRef = useRef<any>(null);
+  const [busyAction, setBusyAction] = useState<'download' | 'share' | null>(null);
 
   if (!review) return null;
 
@@ -57,25 +60,49 @@ export function ReviewDetailModal({ visible, onClose, review }: ReviewDetailModa
     return resolved;
   })();
 
-  const handleShareOrDownload = async () => {
-    try {
-      if (!ticketRef.current) return;
-      const uri = await captureRef(ticketRef, {
-        format: 'png',
-        quality: 0.95,
-      });
+  const captureTicket = () => captureRef(ticketRef, { format: 'png', quality: 1 });
 
-      const isAvailable = await Sharing.isAvailableAsync();
-      if (isAvailable) {
-        await Sharing.shareAsync(uri, {
-          dialogTitle: `Paspor Kuliner - ${poiName}`,
-          mimeType: 'image/png',
-        });
-      } else {
-        Alert.alert('Sukses', 'Gambar stempel paspor berhasil dibuat!');
+  const handleDownload = async () => {
+    if (!ticketRef.current || busyAction) return;
+    setBusyAction('download');
+    try {
+      // writeOnly: cukup izin menyimpan, tanpa akses membaca seluruh galeri.
+      const permission = await MediaLibrary.requestPermissionsAsync(true, ['photo']);
+      if (!permission.granted) {
+        Alert.alert(
+          'Izin Dibutuhkan',
+          'Izinkan Mangan Yuk menyimpan foto agar gambar stempel bisa diunduh ke galeri.',
+        );
+        return;
       }
+      const uri = await captureTicket();
+      await MediaLibrary.Asset.create(uri);
+      Alert.alert('Tersimpan', 'Gambar stempel paspor sudah tersimpan di galeri HP-mu.');
     } catch {
-      Alert.alert('Gagal', 'Terjadi kesalahan saat mengunduh/membagikan gambar.');
+      Alert.alert('Gagal', 'Gambar stempel gagal disimpan ke galeri. Coba lagi.');
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleShare = async () => {
+    if (!ticketRef.current || busyAction) return;
+    setBusyAction('share');
+    try {
+      if (!(await Sharing.isAvailableAsync())) {
+        Alert.alert('Tidak Didukung', 'Perangkat ini tidak mendukung fitur bagikan.');
+        return;
+      }
+      const uri = await captureTicket();
+      await Sharing.shareAsync(uri, {
+        dialogTitle: `Paspor Kuliner - ${poiName}`,
+        mimeType: 'image/png',
+        UTI: 'public.png',
+      });
+    } catch {
+      Alert.alert('Gagal', 'Gambar stempel gagal dibagikan. Coba lagi.');
+    } finally {
+      setBusyAction(null);
     }
   };
 
@@ -183,11 +210,34 @@ export function ReviewDetailModal({ visible, onClose, review }: ReviewDetailModa
             </View>
           </View>
 
-          {/* Action Buttons: Unduh / Bagikan Gambar */}
           <View style={styles.actionRow}>
-            <Pressable style={styles.downloadBtn} onPress={handleShareOrDownload}>
-              <Ionicons name="download-outline" size={20} color="#E66B00" />
-              <Text style={styles.downloadBtnText}>Unduh Gambar</Text>
+            <Pressable
+              style={[styles.downloadBtn, busyAction !== null && styles.btnBusy]}
+              onPress={handleDownload}
+              disabled={busyAction !== null}
+              accessibilityRole="button"
+              accessibilityLabel="Unduh gambar stempel ke galeri"
+            >
+              {busyAction === 'download' ? (
+                <ActivityIndicator size="small" color="#E66B00" />
+              ) : (
+                <Ionicons name="download-outline" size={20} color="#E66B00" />
+              )}
+              <Text style={styles.downloadBtnText}>Unduh</Text>
+            </Pressable>
+            <Pressable
+              style={[styles.shareBtn, busyAction !== null && styles.btnBusy]}
+              onPress={handleShare}
+              disabled={busyAction !== null}
+              accessibilityRole="button"
+              accessibilityLabel="Bagikan gambar stempel"
+            >
+              {busyAction === 'share' ? (
+                <ActivityIndicator size="small" color="#FFFFFF" />
+              ) : (
+                <Ionicons name="share-social-outline" size={20} color="#FFFFFF" />
+              )}
+              <Text style={styles.shareBtnText}>Bagikan</Text>
             </Pressable>
           </View>
         </ScrollView>
@@ -397,5 +447,24 @@ const styles = StyleSheet.create({
     fontFamily: fontFamily.semibold,
     fontSize: 16,
     color: '#E66B00',
+  },
+  shareBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    borderRadius: 30,
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
+    paddingVertical: 8,
+  },
+  shareBtnText: {
+    fontFamily: fontFamily.semibold,
+    fontSize: 16,
+    color: '#FFFFFF',
+  },
+  btnBusy: {
+    opacity: 0.7,
   },
 });
