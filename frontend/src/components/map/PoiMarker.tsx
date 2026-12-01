@@ -1,6 +1,6 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Marker } from '@maplibre/maplibre-react-native';
 import type { Poi } from '@/types/content';
 
@@ -24,14 +24,13 @@ export function PoiMarker({ poi, selected = false, visited = false, onPress }: P
   };
 
   return (
-    <Marker
-      id={`poi-${poi.id}`}
-      lngLat={[poi.longitude, poi.latitude]}
-      anchor="center"
-      onPress={handlePress}
-      accessibilityLabel={`${poi.name}, ${poi.categoryLabel}${visited ? ', sudah dikunjungi' : ''}`}
-    >
-      <View
+    <Marker id={`poi-${poi.id}`} lngLat={[poi.longitude, poi.latitude]} anchor="center">
+      {/* Di Android isi Marker menelan sentuhan sebelum sampai ke peta, jadi onPress Marker tidak pernah terpanggil. */}
+      <Pressable
+        onPress={handlePress}
+        hitSlop={8}
+        accessibilityRole="button"
+        accessibilityLabel={`${poi.name}, ${poi.categoryLabel}${visited ? ', sudah dikunjungi' : ''}`}
         style={[
           styles.pin,
           visited && styles.pinVisited,
@@ -49,7 +48,7 @@ export function PoiMarker({ poi, selected = false, visited = false, onPress }: P
             <MaterialCommunityIcons name="check" size={9} color="#FFFFFF" />
           </View>
         ) : null}
-      </View>
+      </Pressable>
     </Marker>
   );
 }
