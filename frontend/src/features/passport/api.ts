@@ -4,9 +4,10 @@
 
 import { getPoiById, getPois } from '@/features/poi';
 import { fail, ok, type ErrorCode, type Result } from '@/lib/result';
-import { accountScopedKey, load, save } from '@/storage';
+import { accountScopedKey, currentAccountProfile, load, save } from '@/storage';
 import { loadSecure, SECURE_KEYS } from '@/storage/secure';
 import type { Trail } from '@/types/content';
+import { loadPublicReviews, replaceOwnerPublicReviews } from './publicReviews';
 import { PoiRatingStore } from './ratings';
 import {
   calculateTrailProgress,
@@ -90,6 +91,21 @@ async function getAuthHeaders(): Promise<Record<string, string>> {
   };
 }
 
+const LEGACY_DEFAULT_NAME = 'Kuliner Explorer';
+
+async function authorName(): Promise<string> {
+  const { owner, displayName } = await currentAccountProfile();
+  if (displayName) return displayName;
+  return owner === 'guest' ? 'Tamu' : owner.split('@')[0];
+}
+
+function mergeReviews(primary: PoiReview[], extra: PoiReview[]): PoiReview[] {
+  const ids = new Set(primary.map((r) => r.id));
+  return [...primary, ...extra.filter((r) => !ids.has(r.id))].sort((a, b) =>
+    b.createdAt.localeCompare(a.createdAt),
+  );
+}
+
 function loadBundledTrails(): Trail[] {
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -118,7 +134,14 @@ export const PassportReviewApi = {
    */
   async saveLocalPassport(state: PassportState): Promise<void> {
     await save(await accountScopedKey(PASSPORT_STORAGE_KEY), state);
-    PoiRatingStore.updateWithReviews(state.reviews ?? []);
+    // Ulasan lama tersimpan dengan nama bawaan; tampilkan nama pemilik akunnya.
+    const { owner } = await currentAccountProfile();
+    const name = await authorName();
+    const ownReviews = (state.reviews ?? []).map((r) =>
+      !r.userDisplayName || r.userDisplayName === LEGACY_DEFAULT_NAME ? { ...r, userDisplayName: name } : r,
+    );
+    const allReviews = await replaceOwnerPublicReviews(owner, ownReviews);
+    PoiRatingStore.updateWithReviews(allReviews);
   },
 
   /**
@@ -200,7 +223,10 @@ export const PassportReviewApi = {
       });
       if (res.ok) {
         const data = (await res.json()) as PoiReviewsResult;
-        return ok(data);
+        const deviceReviews = (await loadPublicReviews()).filter((r) => r.poiId === poiId);
+        if (deviceReviews.length === 0) return ok(data);
+        const reviews = mergeReviews(data.reviews, deviceReviews);
+        return ok({ ...data, reviews, stats: computePoiReviewStats(reviews, poi.menu) });
       }
       if (res.status === 404) {
         return fail('NOT_FOUND', `Tenant ${poiId} tidak ditemukan.`);
@@ -209,8 +235,7 @@ export const PassportReviewApi = {
       // Fallback ke ulasan yang tersimpan di perangkat
     }
 
-    const local = await this.loadLocalPassport();
-    const poiReviews = (local.reviews ?? []).filter((r) => r.poiId === poiId);
+    const poiReviews = (await loadPublicReviews()).filter((r) => r.poiId === poiId);
     const stats = computePoiReviewStats(poiReviews, poi.menu);
 
     return ok({
@@ -304,7 +329,11 @@ export const PassportReviewApi = {
 
     const current = await this.loadLocalPassport();
     const isNewStamp = !(input.poiId in current.stamps);
-    const { updatedState: afterReview, review } = recordReview(current, input);
+    const { updatedState: afterReview, review } = recordReview(current, {
+      ...input,
+      userId: input.userId ?? (await currentAccountProfile()).owner,
+      userDisplayName: input.userDisplayName ?? (await authorName()),
+    });
     const trails = loadBundledTrails();
     const { updatedState: afterBadges, newlyUnlockedBadges } = evaluateBadges(trails, afterReview);
 

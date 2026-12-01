@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
-import { accountScopedKey, load, onAccountChanged } from '@/storage';
 import type { PoiReview } from './index';
+import { loadPublicReviews } from './publicReviews';
 
 export const INITIAL_POI_RATING = 4.0;
-const PASSPORT_STORAGE_KEY = 'passport.v1';
 
 /**
  * Menghitung rating suatu POI.
@@ -28,18 +27,12 @@ class PoiRatingStoreSingleton {
 
   constructor() {
     void this.init();
-    onAccountChanged(() => {
-      this.initialized = false;
-      void this.init();
-    });
   }
 
   async init(): Promise<void> {
     if (this.initialized) return;
     try {
-      const key = await accountScopedKey(PASSPORT_STORAGE_KEY);
-      const saved = await load<{ reviews?: PoiReview[] } | null>(key, null);
-      this.updateWithReviews(saved?.reviews && Array.isArray(saved.reviews) ? saved.reviews : []);
+      this.updateWithReviews(await loadPublicReviews());
       this.initialized = true;
     } catch {
       // fallback

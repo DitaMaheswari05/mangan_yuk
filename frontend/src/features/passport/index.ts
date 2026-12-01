@@ -232,7 +232,7 @@ export function recordReview(
   const review: PoiReview = {
     id: input.id ?? `rev-${input.poiId}-${timestampMs}`,
     userId: input.userId,
-    userDisplayName: input.userDisplayName ?? 'Kuliner Explorer',
+    userDisplayName: input.userDisplayName ?? 'Pengunjung',
     poiId: input.poiId,
     rating: input.rating,
     reviewText: input.reviewText?.trim() ? input.reviewText.trim() : null,

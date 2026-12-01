@@ -9,12 +9,43 @@ jest.mock('@/storage/secure', () => ({
   loadSecure: jest.fn(async () => null),
 }));
 
-function loginAs(email: string | null) {
+function loginAs(email: string | null, displayName?: string) {
   (loadSecure as jest.Mock).mockImplementation(async (key: string) =>
-    key === 'user_session' && email ? JSON.stringify({ user: { id: `usr_${Date.now()}`, email } }) : null,
+    key === 'user_session' && email
+      ? JSON.stringify({ user: { id: `usr_${Date.now()}`, email, displayName } })
+      : null,
   );
   notifyAccountChanged();
 }
+
+describe('Ulasan antar akun', () => {
+  it('ulasan akun A terlihat oleh akun B di halaman tenant, tapi tidak masuk paspor B', async () => {
+    loginAs('ani@example.com', 'Ani');
+    const submitted = await PassportReviewApi.submitReview({ poiId: 'P03', rating: 5, reviewText: 'Enak!' });
+    expect(submitted.ok).toBe(true);
+    if (submitted.ok) expect(submitted.data.review.userDisplayName).toBe('Ani');
+
+    loginAs('budi@example.com', 'Budi');
+    const tenant = await PassportReviewApi.getPoiReviews('P03', 'http://api.invalid/v1');
+    expect(tenant.ok).toBe(true);
+    if (tenant.ok) {
+      expect(tenant.data.reviews.map((r) => r.userDisplayName)).toContain('Ani');
+      expect(tenant.data.stats.totalReviews).toBe(1);
+    }
+    expect((await PassportReviewApi.loadLocalPassport()).reviews).toEqual([]);
+  });
+
+  it('ulasan yang dihapus pemiliknya ikut hilang dari halaman tenant', async () => {
+    loginAs('ani@example.com', 'Ani');
+    const submitted = await PassportReviewApi.submitReview({ poiId: 'P04', rating: 4 });
+    if (!submitted.ok) throw new Error('submit gagal');
+    await PassportReviewApi.deleteReview(submitted.data.review.id, 'http://api.invalid/v1');
+
+    loginAs('budi@example.com', 'Budi');
+    const tenant = await PassportReviewApi.getPoiReviews('P04', 'http://api.invalid/v1');
+    if (tenant.ok) expect(tenant.data.reviews).toHaveLength(0);
+  });
+});
 
 describe('Paspor & riwayat kunjungan per akun', () => {
   it('akun lain di perangkat yang sama tidak melihat stempel & kunjungan akun sebelumnya', async () => {
