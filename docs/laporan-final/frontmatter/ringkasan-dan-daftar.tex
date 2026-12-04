@@ -1,0 +1,38 @@
+% Ringkasan Eksekutif & Daftar Isi/Gambar/Tabel
+\chapter*{Ringkasan Eksekutif}
+\addcontentsline{toc}{chapter}{Ringkasan Eksekutif}
+
+Kawasan kuliner \textbf{Sudirman Street Day and Night Market}, Bandung, memiliki puluhan tenant kuliner dengan variasi harga, profil rasa, status kehalalan, serta cerita budaya yang beragam. Pengunjung yang memiliki keterbatasan waktu dan anggaran sering mengalami kesulitan untuk menelusuri pilihan menu yang tersebar, menentukan urutan kunjungan yang efisien di lorong kawasan yang padat, serta memahami latar belakang kuliner lokal tanpa harus berpindah-pindah platform. Untuk menjawab permasalahan tersebut, dikembangkan \textbf{ManganYuk!}, sebuah aplikasi eksplorasi kuliner berbasis lokasi (\textit{location-aware interactive exploration application}) pada platform Android dengan arsitektur \textit{offline-first}.
+
+Aplikasi ini dirancang dan dibangun selama lima sprint (Minggu ke-10 hingga Minggu ke-14) menggunakan React Native, Expo, TypeScript, peta OpenStreetMap (MapLibre), layanan rute jalan kaki OSRM, serta bundel dataset lokal berisi 31 tenant (POI) lengkap dengan foto, daftar menu dan harga, status halal, serta narasi audio berdurasi 50--67 detik beserta transkripnya. Fitur inti aplikasi mencakup kesadaran lokasi dan batas kawasan, empat jenis pemicu geofence GPS (\textit{entry}, \textit{proximity} 10 m, \textit{dwell} \(\ge\)3 menit, dan \textit{exit} dengan \textit{hysteresis} serta \textit{cooldown} 30 menit), interaksi \textit{eyes-free} melalui tombol notifikasi di \textit{lock screen} dan Mode Jalan, pencarian toleran \textit{typo} (Fuse.js), navigasi kompas dalam aplikasi, rekomendasi kontekstual berbasis aturan, \textit{Smart Culinary Trail Planner} berbasis algoritma \textit{Nearest Neighbor}, preferensi halal, akun lokal, serta gamifikasi Paspor Kuliner dan ulasan tenant.
+
+Pada pengujian lapangan dan pengujian otomatis di Sprint 5, \textbf{Alpha Testing} mencatat tingkat kelulusan \textbf{100\% (51 dari 51 Test Case)} pada seluruh kebutuhan F01--F12, didukung pengujian unit otomatis Jest (302/302 test pada 32 suite frontend) dan Vitest (37/37 test pada 2 file backend) dengan 0 error \textit{typecheck} setelah perbaikan defect \texttt{DF-01}. Untuk \textbf{Beta Testing (User Acceptance Testing)}, masukan kualitatif diperoleh dari 3 responden di luar tim pengembang (seluruh temuan telah diperbaiki dan diverifikasi), sedangkan rekap sementara kuesioner skala Likert 1--5 dari 2 responden menghasilkan Indeks Penerimaan keseluruhan sebesar \textbf{90,83\% (Sangat Diterima)}. Secara keseluruhan, \textbf{ManganYuk!} menghadirkan transformasi digital yang terukur: eksplorasi kuliner menjadi lebih terstruktur, hemat waktu, ramah privasi (\textit{zero server location leakage}), dan kaya akan cerita budaya lokal.
+
+\vspace{0.3cm}
+\begin{longtable}{|L{0.28}|L{0.46}|L{0.26}|}
+\caption*{Tabel 0.1 Ringkasan Akses Cepat Produk (Quick Access)}\\
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{Informasi Produk} & \cellcolor[HTML]{D9EAF7}\textbf{Keterangan dan Tautan} & \cellcolor[HTML]{D9EAF7}\textbf{QR Code Akses} \\ \hline
+\endfirsthead
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{Informasi Produk} & \cellcolor[HTML]{D9EAF7}\textbf{Keterangan dan Tautan} & \cellcolor[HTML]{D9EAF7}\textbf{QR Code Akses} \\ \hline
+\endhead
+Nama Produk & ManganYuk! & \multirow{6}{=}{\centering\vspace{0.8cm}\fbox{\parbox{3.0cm}{\centering\small\textit{[Sisipkan gambar QR Code akses APK di sini]}}}\\[4pt]\scriptsize Pindai untuk mengunduh atau mencoba langsung} \\ \cline{1-2}
+Lokasi Studi Kasus & Sudirman Street Day and Night Market, Bandung & \\ \cline{1-2}
+Versi Final & v1.0.0 (\texttt{ManganYuk-v1.0-release.apk}) & \\ \cline{1-2}
+Tautan Unduh Aplikasi (.apk) & \textit{[Isi tautan unduh APK rilis final]} & \\ \cline{1-2}
+Video Product Showcase (YouTube) & \textit{[Isi tautan https://youtu.be/... (maks. 3 menit)]} & \\ \cline{1-2}
+Repositori dan Dokumentasi & \url{https://github.com/DitaMaheswari05/mangan_yuk} & \\ \hline
+\end{longtable}
+
+% ---------- Daftar Isi, Gambar, Tabel ----------
+\clearpage
+\tableofcontents
+
+\clearpage
+\listoffigures
+\addcontentsline{toc}{chapter}{Daftar Gambar}
+
+\clearpage
+\listoftables
+\addcontentsline{toc}{chapter}{Daftar Tabel}

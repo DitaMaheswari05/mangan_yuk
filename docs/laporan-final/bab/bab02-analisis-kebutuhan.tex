@@ -1,0 +1,215 @@
+% Bab 2: Analisis Kebutuhan dan Pengalaman Pengguna
+\chapter{Analisis Kebutuhan dan Pengalaman Pengguna}
+\label{bab:analisis-kebutuhan}
+
+\section{Konsep Pengalaman Eksplorasi}
+
+\textbf{ManganYuk!} dirancang untuk membentuk pengalaman eksplorasi ruang fisik kawasan kuliner secara utuh melalui empat pilar interaksi utama---bukan sekadar menampilkan daftar titik lokasi pada peta. Pemetaan keempat pilar tersebut dijelaskan pada Tabel~\ref{tab:empat-pilar}.
+
+\begin{longtable}{|L{0.18}|L{0.42}|L{0.40}|}
+\caption{Pemetaan Empat Pilar Pengalaman Eksplorasi}
+\label{tab:empat-pilar}\\
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{Pilar Pengalaman} & \cellcolor[HTML]{D9EAF7}\textbf{Deskripsi Implementasi pada Aplikasi} & \cellcolor[HTML]{D9EAF7}\textbf{Contoh Momen Interaksi di Lokasi} \\ \hline
+\endfirsthead
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{Pilar Pengalaman} & \cellcolor[HTML]{D9EAF7}\textbf{Deskripsi Implementasi pada Aplikasi} & \cellcolor[HTML]{D9EAF7}\textbf{Contoh Momen Interaksi di Lokasi} \\ \hline
+\endhead
+Explore & Pengguna mengaktifkan Mode Jelajah dan berjalan bebas atau mengikuti rute \textit{trail}. Aplikasi memantau posisi GPS secara berkala di \textit{background}, menampilkan status area, serta memicu \textit{entry}, \textit{proximity}, \textit{dwell}, dan \textit{exit event}. & Saat pengguna memasuki radius 100 m kawasan Sudirman Street Food, notifikasi sambutan muncul dan menawarkan opsi \textit{Rencanakan Trail} atau \textit{Jelajah Bebas}. \\ \hline
+Discover & Informasi 31 tenant disajikan secara multimodal melalui foto tenant, daftar menu beserta harga, jam buka, status halal, transkrip cerita, dan narasi audio budaya berdurasi 50--67 detik secara \textit{offline}. & Ketika berada di dekat tenant \textit{P01 Traditional Fried Food from West Borneo}, pengguna membuka kartu POI untuk melihat variasi menu gorengan dan memutar audio cerita kulinernya. \\ \hline
+Navigate & Pengguna memilih tenant tujuan melalui peta, pencarian toleran \textit{typo}, atau \textit{Smart Culinary Trail Planner}. Aplikasi menampilkan rute jalan kaki OSRM (dengan \textit{fallback} garis lurus), jarak meter \textit{real-time}, dan panah kompas. & Pengguna mengetuk \textit{Jadikan Tujuan} pada hasil pencarian ``batagr'', lalu berjalan mengikuti rute jalan kaki dan panah arah hingga jarak \(\le\)10 m. \\ \hline
+Audio (Eyes-Free) & Interaksi suara mengurangi keharusan menatap layar saat berjalan di lorong padat melalui prompt suara, getaran haptik, tombol aksi \textit{Dengar}/\textit{Lewati} di \textit{lock screen}, Mode Jalan otomatis, serta panduan jarak audio. & Saat mendekati tenant dalam radius 25 m/10 m, ponsel bergetar dan terdengar prompt \textit{``Kamu mendekati [nama tenant]. Mau dengar ceritanya?''}; pengguna menekan \textit{Dengar} langsung dari \textit{lock screen}. \\ \hline
+\end{longtable}
+
+\section{Skenario Eksplorasi dan Alur Pengguna (Main User Flow)}
+
+Pada skenario normal kunjungan pertama kali, pengguna membuka aplikasi \textbf{ManganYuk!}, mendaftar atau masuk menggunakan akun lokal, lalu melewati layar \textit{onboarding} yang menjelaskan transparansi privasi lokasi (termasuk bahwa koordinat tidak dikirim ke server aplikasi dan hanya digunakan layanan rute OSRM saat navigasi) sebelum memberikan izin lokasi dan notifikasi serta memilih preferensi rasa dan opsi halal. Setibanya di sekitar Sudirman Street Food, pengguna mengaktifkan \textit{Mode Jelajah}. Saat memasuki radius 100 m kawasan, \textit{entry event} menyambut pengguna untuk memilih \textit{Rencanakan Trail} atau \textit{Jelajah Bebas}. Jika memilih \textit{Smart Culinary Trail Planner} (misalnya 60 menit dan anggaran Rp50.000), aplikasi menyusun urutan kunjungan optimal menggunakan algoritma \textit{Nearest Neighbor}.
+
+Selama berjalan menuju tenant pertama dengan ponsel di saku, panduan audio berbunyi setiap pengurangan jarak 20 m. Ketika memasuki radius pemicu tenant, ponsel bergetar dan menawarkan narasi audio \textit{eyes-free} lewat tombol \textit{Dengar}/\textit{Lewati} di \textit{lock screen} (atau diputar otomatis pada Mode Jalan). Setibanya dalam jarak \(\le\)10 m, aplikasi mengumumkan kedatangan dan membuka kartu POI multimodal. Jika pengguna menetap \(\ge\)3 menit (\textit{dwell event}), kunjungan tercatat otomatis pada progres \textit{trail}; jika melebihi alokasi waktu, muncul pengingat sisa waktu. Ketika berjalan menjauh (\textit{exit event}), aplikasi menampilkan 3 rekomendasi tenant berikutnya beserta alasannya. Di akhir kunjungan, pengguna juga dapat mencari tenant tertentu secara \textit{offline}, memberikan ulasan untuk memperoleh stempel Paspor Kuliner, lalu menekan \textit{Selesai Jelajah} untuk menghentikan pelacakan \textit{background}. Rincian interaksi aktor dan sistem pada skenario normal serta enam skenario alternatif disajikan pada Tabel~\ref{tab:main-exploration-scenario}, sedangkan diagram alur pengguna utama ditampilkan pada Gambar~\ref{fig:user-flow-1}, Gambar~\ref{fig:user-flow-2}, dan Gambar~\ref{fig:user-flow-3}.
+
+\begin{longtable}{|L{0.500}|L{0.500}|}
+\caption{Skenario Eksplorasi Utama (Main Exploration Scenario)}
+\label{tab:main-exploration-scenario}\\
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{Aksi Aktor} & \cellcolor[HTML]{D9EAF7}\textbf{Reaksi Sistem} \\ \hline
+\endfirsthead
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{Aksi Aktor} & \cellcolor[HTML]{D9EAF7}\textbf{Reaksi Sistem} \\ \hline
+\endhead
+\multicolumn{2}{|L{1.000}|}{\textbf{Skenario Normal: Pengguna pertama kali memakai aplikasi, menjalankan Culinary Trail, lalu mencari tenant tambahan}} \\ \hline
+Membuka aplikasi Mangan Yuk! untuk pertama kali &  \\ \hline
+ & Menampilkan halaman login dengan tautan ke halaman registrasi \\ \hline
+Mendaftar dengan nama pengguna, email, dan kata sandi &  \\ \hline
+ & Menampilkan halaman onboarding (pengenalan aplikasi: jelajah kuliner, cerita budaya, culinary trail) \\ \hline
+Menekan tombol Lanjut &  \\ \hline
+ & Menampilkan penjelasan penggunaan lokasi (alasan, kapan lokasi dibaca, riwayat lokasi tidak dikirim ke server aplikasi, koordinat hanya dipakai layanan rute saat navigasi) dan tombol ``Izinkan Lokasi'' \\ \hline
+Menekan tombol Izinkan Lokasi, lalu memilih ``Izinkan'' pada dialog sistem &  \\ \hline
+ & Meminta izin notifikasi \\ \hline
+Mengizinkan notifikasi &  \\ \hline
+ & Meminta preferensi rasa (pedas/manis/gurih), jenis kuliner (makanan/minuman/jajanan), dan opsi ``Hanya tenant halal'', dengan opsi Lewati \\ \hline
+Memilih preferensi pedas dan gurih, lalu menekan tombol Mulai &  \\ \hline
+ & Menyimpan preferensi secara lokal, menampilkan Beranda (peta MapLibre + denah kawasan, posisi pengguna, status ``Di luar area'', jarak ke Sudirman Street Food, Rencanakan Trail, dan Mode Jelajah) \\ \hline
+Berjalan menuju kawasan sambil memantau Beranda &  \\ \hline
+ & Memperbarui posisi pengguna, jarak ke Sudirman Street Food, dan status area secara real-time \\ \hline
+Tiba di sekitar kawasan, lalu mengaktifkan Mode Jelajah &  \\ \hline
+ & Mengaktifkan pelacakan lokasi di background dan menampilkan notifikasi permanen ``Mangan Yuk! sedang memandu'' \\ \hline
+Memasuki radius 100 m kawasan &  \\ \hline
+ & Entry event: menampilkan notifikasi dan audio sambutan (``Selamat datang di Sudirman Street Food!''), menawarkan pilihan Rencanakan Trail atau Jelajah Bebas \\ \hline
+Menekan notifikasi, lalu memilih Rencanakan Trail &  \\ \hline
+ & Menampilkan form trail: durasi, budget, dan preferensi rasa (terisi otomatis dari onboarding) \\ \hline
+Memilih durasi 60 menit, budget Rp50.000, lalu menekan tombol Buat Trail &  \\ \hline
+ & Menampilkan itinerary 3 tenant berurutan beserta estimasi total biaya, estimasi waktu, dan rute di peta \\ \hline
+Menekan tombol Mulai Trail &  \\ \hline
+ & Menetapkan tenant pertama sebagai tujuan dan masuk mode navigasi (rute jalan kaki ke tujuan, jarak dalam meter, panah kompas), disertai audio ``Tenant pertama, 60 meter di depan'' \\ \hline
+Memasukkan HP ke saku dan berjalan mengikuti arahan audio &  \\ \hline
+ & Memberi panduan audio setiap jarak berkurang 20 m \\ \hline
+Memasuki radius 25 m tenant pertama &  \\ \hline
+ & Proximity event: HP bergetar dan memutar prompt ``Kamu mendekati [nama tenant]. Mau dengar ceritanya?'', notifikasi menampilkan tombol Dengar / Lewati \\ \hline
+Menekan tombol Dengar dari lock screen &  \\ \hline
+ & Memutar audio narasi cerita kuliner (asal-usul makanan, istilah Sunda, keunikan tenant) \\ \hline
+Tiba dalam jarak \(\le\)10 m dari tenant &  \\ \hline
+ & Memutar pengumuman ``Kamu sudah sampai!'' dan membuka kartu POI lengkap (foto, menu dan harga, cerita budaya, transkrip audio) \\ \hline
+Memesan dan berada di tenant selama \(\ge\)3 menit &  \\ \hline
+ & Dwell event: mencatat kunjungan secara otomatis dan menandai tenant pertama selesai pada trail \\ \hline
+Masih makan di tenant melebihi alokasi waktu &  \\ \hline
+ & Dwell event: mengirim notifikasi ``Sisa waktumu 30 menit, masih ada 2 tenant'' \\ \hline
+Selesai makan dan berjalan keluar dari area tenant &  \\ \hline
+ & Exit event: menampilkan tenant berikutnya beserta alasannya (misalnya ``30 m dari sini \(\cdot\) cocok setelah makanan pedas''), lalu masuk mode navigasi \\ \hline
+Mengulangi alur navigasi, trigger, dan kunjungan untuk tenant kedua dan ketiga &  \\ \hline
+ & Menjalankan trigger, memutar narasi, dan mencatat kunjungan otomatis untuk setiap tenant \\ \hline
+Kunjungan di tenant terakhir selesai (dwell tercatat) &  \\ \hline
+ & Menampilkan ringkasan trail (jumlah tenant, estimasi total belanja, durasi, dan jarak berjalan) \\ \hline
+Menekan kolom pencarian dan mengetik ``batagr'' &  \\ \hline
+ & Menampilkan hasil tenant batagor (toleran typo), diurutkan berdasarkan jarak \\ \hline
+Memilih filter harga \textless{}Rp15rb, lalu memilih salah satu tenant &  \\ \hline
+ & Menampilkan detail tenant dan tombol Jadikan Tujuan \\ \hline
+Menekan tombol Jadikan Tujuan &  \\ \hline
+ & Masuk mode navigasi menuju tenant yang dipilih \\ \hline
+Tiba dalam jarak \(\le\)10 m dari tenant &  \\ \hline
+ & Memutar pengumuman ``Kamu sudah sampai!'', membuka kartu POI, lalu mencatat kunjungan setelah pengguna berada \(\ge\)3 menit \\ \hline
+Menekan tombol Selesai Jelajah &  \\ \hline
+ & Mematikan pelacakan background, menghapus notifikasi permanen, dan kembali ke Beranda \\ \hline
+\multicolumn{2}{|L{1.000}|}{\textbf{Skenario Alternatif 1: Pengguna menolak izin lokasi}} \\ \hline
+Menekan ``Tolak'' pada dialog izin lokasi &  \\ \hline
+ & Menampilkan penjelasan bahwa trigger otomatis dan navigasi tidak tersedia, dengan tombol Buka Pengaturan dan Lanjut tanpa Lokasi \\ \hline
+Menekan tombol Lanjut tanpa Lokasi &  \\ \hline
+ & Menampilkan peta tanpa posisi pengguna dan daftar tenant \\ \hline
+Mengetuk salah satu tenant pada peta atau daftar &  \\ \hline
+ & Menampilkan kartu POI dan tombol putar audio narasi (tanpa trigger otomatis dan navigasi) \\ \hline
+\multicolumn{2}{|L{1.000}|}{\textbf{Skenario Alternatif 2: Pengguna memilih Jelajah Bebas}} \\ \hline
+Memilih Jelajah Bebas pada notifikasi entry event &  \\ \hline
+ & Menampilkan peta dengan seluruh marker tenant tanpa tujuan tertentu \\ \hline
+Berkeliling kawasan tanpa tujuan &  \\ \hline
+ & Memicu proximity event setiap kali pengguna mendekati tenant \\ \hline
+Berhenti di tenant yang menarik \(\ge\)3 menit, lalu berjalan pergi &  \\ \hline
+ & Mencatat kunjungan (dwell event), lalu saat exit event menampilkan 3 rekomendasi tenant berikutnya beserta alasannya \\ \hline
+\multicolumn{2}{|L{1.000}|}{\textbf{Skenario Alternatif 3: Sinyal GPS lemah}} \\ \hline
+Berjalan di area dengan sinyal GPS lemah (akurasi \textgreater{}30 m) &  \\ \hline
+ & Mengabaikan pembacaan lokasi tersebut agar tidak terjadi trigger palsu, dan menampilkan banner ``Sinyal GPS lemah, trigger otomatis ditunda'' \\ \hline
+Mengetuk daftar ``Tenant di sekitar'' atau marker tenant di peta &  \\ \hline
+ & Menampilkan kartu POI dan audio narasi secara manual, lalu melanjutkan trigger otomatis setelah akurasi GPS kembali \(\le\)30 m \\ \hline
+\multicolumn{2}{|L{1.000}|}{\textbf{Skenario Alternatif 4: Tenant pada trail tutup atau ingin dilewati}} \\ \hline
+Menekan tombol Lewati Tenant pada mode navigasi &  \\ \hline
+ & Menandai tenant sebagai dilewati, lalu menyusun ulang sisa trail dari posisi pengguna sesuai sisa waktu dan sisa budget (tenant yang sudah selesai atau dilewati tidak dipilih lagi). Jam buka tidak membatasi pemilihan tenant, sehingga tenant yang tutup dilewati secara manual oleh pengguna \\ \hline
+\multicolumn{2}{|L{1.000}|}{\textbf{Skenario Alternatif 5: Pengguna menolak cerita saat proximity event}} \\ \hline
+Menekan tombol Lewati pada notifikasi trigger &  \\ \hline
+ & Menutup prompt audio, menyimpan tenant ke daftar ``Terlewati'', dan tidak memicu ulang tenant tersebut selama cooldown 30 menit \\ \hline
+\multicolumn{2}{|L{1.000}|}{\textbf{Skenario Alternatif 6 (Optional): Pengguna mengumpulkan stempel Paspor Kuliner lewat ulasan}} \\ \hline
+Membuka menu Paspor Kuliner dari halaman Profil &  \\ \hline
+ & Menampilkan daftar trail tematik (``Jejak Kuliner Nusantara'' dan ``Manis-manis Bandung'') beserta progres masing-masing (misalnya 0/5), daftar tenant tiap trail, dan badge yang masih terkunci \\ \hline
+Menekan tombol Tambah Ulasan, memilih tenant, memberi rating 1--5, memilih menu yang dimakan, lalu (opsional) menulis ulasan dan mengunggah foto &  \\ \hline
+ & Menyimpan ulasan dan mencatat stempel digital untuk tenant tersebut, lalu memperbarui progres trail yang memuat tenant itu (1/5). Ulasan dikirim ke backend Mangan Yuk; jika backend tidak dapat dihubungi, ulasan dan stempel disimpan di perangkat \\ \hline
+Menulis ulasan kedua untuk tenant yang sama &  \\ \hline
+ & Menyimpan ulasan baru tanpa menambah stempel ganda; progres tetap 1/5 \\ \hline
+Menutup aplikasi, lalu membukanya kembali di hari lain &  \\ \hline
+ & Menampilkan progres paspor yang tersimpan (1/5) \\ \hline
+Memberi ulasan untuk seluruh tenant pada satu trail &  \\ \hline
+ & Membuka badge trail tersebut (misalnya ``Pemburu Manis Bandung'') dan menampilkannya di halaman Paspor Kuliner \\ \hline
+\end{longtable}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth,height=0.72\textheight,keepaspectratio]{images/user-flow-1.png}
+\caption{Diagram Alur Pengguna Utama (Main User Flow) -- Bagian 1 dari 3}
+\label{fig:user-flow-1}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth,height=0.72\textheight,keepaspectratio]{images/user-flow-2.png}
+\caption{Diagram Alur Pengguna Utama (Main User Flow) -- Bagian 2 dari 3}
+\label{fig:user-flow-2}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth,height=0.72\textheight,keepaspectratio]{images/user-flow-3.png}
+\caption{Diagram Alur Pengguna Utama (Main User Flow) -- Bagian 3 dari 3}
+\label{fig:user-flow-3}
+\end{figure}
+
+\section{Spesifikasi Kebutuhan Fungsional (Baseline)}
+
+Kebutuhan fungsional utama (F01--F08) yang menjadi acuan penilaian produk akhir dirangkum pada Tabel~\ref{tab:fungsional-baseline}.
+
+\begin{longtable}{|L{0.07}|L{0.19}|L{0.31}|L{0.12}|L{0.31}|}
+\caption{Baseline Kebutuhan Fungsional Utama (F01--F08)}
+\label{tab:fungsional-baseline}\\
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{ID} & \cellcolor[HTML]{D9EAF7}\textbf{Kebutuhan (Requirement)} & \cellcolor[HTML]{D9EAF7}\textbf{Deskripsi Implementasi} & \cellcolor[HTML]{D9EAF7}\textbf{Prioritas} & \cellcolor[HTML]{D9EAF7}\textbf{Acceptance Criteria} \\ \hline
+\endfirsthead
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{ID} & \cellcolor[HTML]{D9EAF7}\textbf{Kebutuhan (Requirement)} & \cellcolor[HTML]{D9EAF7}\textbf{Deskripsi Implementasi} & \cellcolor[HTML]{D9EAF7}\textbf{Prioritas} & \cellcolor[HTML]{D9EAF7}\textbf{Acceptance Criteria} \\ \hline
+\endhead
+F01 & Location Awareness & Aplikasi membaca posisi GPS akurasi tinggi (\(\pm\)3 detik atau perpindahan \(\ge\)5 m), menampilkan titik biru dan lingkaran akurasi di peta serta status ``Di dalam / di luar area''. Jika izin ditolak, mode tanpa lokasi tetap membuka daftar tenant secara manual. & Must & (1) Posisi tampil \(\le\)10 detik setelah aplikasi dibuka.\newline (2) Posisi diperbarui saat berjalan \(\ge\)5 m.\newline (3) Status area berubah akurat saat melewati batas.\newline (4) Penolakan izin menampilkan penjelasan dan tetap mengizinkan akses manual. \\ \hline
+F02 & Location-Based Trigger & Pemicu geofence GPS: \textit{entry} kawasan (radius 100 m), \textit{proximity} tenant (radius 10 m, cek halal F12), \textit{dwell} (\(\ge\)3 menit), dan \textit{exit} (\textit{hysteresis} radius + 10 m). Dilengkapi filter akurasi \textgreater{}30 m dan \textit{cooldown} 30 menit per POI di \textit{foreground service}. & Must & (1) Notifikasi \textit{entry} muncul \(\le\)15 detik di \textit{background}.\newline (2) Kartu POI muncul \(\le\)10 detik saat masuk radius (\(\ge\)8/10 percobaan).\newline (3) Tidak memicu ulang selama tetap di area.\newline (4) Kunjungan tercatat jika \(\ge\)3 menit.\newline (5) Akurasi \textgreater{}30 m diabaikan. \\ \hline
+F03 & Multimodal Exploration & Dataset lokal berisi 31 POI tenant dengan foto (jika tersedia), kategori, profil rasa, daftar menu \& harga, jam buka, status halal, serta narasi audio TTS 50--67 detik dan transkripnya yang dibundel di APK (\textit{offline}). & Must & (1) 31/31 POI memiliki menu/harga, jam buka, audio, dan transkrip.\newline (2) Audio dapat diputar/dijeda tanpa internet.\newline (3) Transkrip tersedia untuk setiap narasi.\newline (4) Konten terbuka \(\le\)2 detik. \\ \hline
+F04 & Eyes-Free Interaction & Prompt suara dan getar saat trigger, tombol aksi \textit{Dengar}/\textit{Lewati} di notifikasi \textit{lock screen}, Mode Jalan (putar narasi otomatis), serta panduan audio navigasi tiap pengurangan jarak 20 m dan pengumuman tiba. & Must & (1) Narasi dapat diputar dari \textit{lock screen} tanpa membuka aplikasi.\newline (2) Mode Jalan memutar narasi \(\le\)3 detik setelah trigger.\newline (3) Panduan audio berbunyi tiap jarak berkurang 20 m dan saat tiba.\newline (4) Minimal 4/5 penguji menyelesaikan kunjungan tanpa melihat layar. \\ \hline
+F05 & Search and Destination & Pencarian lokal toleran \textit{typo} (Fuse.js) berdasarkan nama tenant, menu, atau kategori; filter harga (\textless{}Rp15rb, Rp15--30rb, \textgreater{}Rp30rb), rasa, jenis, status buka, dan preferensi halal (F12); diurutkan berdasarkan jarak. & Must & (1) Hasil pencarian muncul \(\le\)1 detik secara \textit{offline}.\newline (2) Kata kunci ``batagor'' dan \textit{typo} ``batagr'' sama-sama menampilkan tenant batagor.\newline (3) Kombinasi filter sesuai.\newline (4) Tenant dapat langsung dijadikan tujuan navigasi. \\ \hline
+F06 & Navigation & Navigasi dalam aplikasi menggunakan peta MapLibre (tile OSM) dan rute jalan kaki OSRM (hitung ulang jika keluar \textgreater{}25 m, \textit{fallback} garis lurus saat \textit{offline}), jarak meter, panah kompas, dan deteksi kedatangan \(\le\)10 m. & Must & (1) Jarak diperbarui saat berjalan.\newline (2) Panah menunjuk arah tujuan dengan deviasi \(\le\)30\textdegree{}.\newline (3) Tiba \(\le\)10 m membuka kartu POI dan pengumuman.\newline (4) Berhasil ke 31/31 POI.\newline (5) Rute OSRM berjalan dari luar kawasan dan \textit{fallback} garis lurus berjalan saat \textit{offline}. \\ \hline
+F07 & Contextual Recommendation & Rekomendasi berbasis aturan deterministik (\textit{rule-based scoring}) saat \textit{exit event} menampilkan ``3 pilihan berikutnya'' beserta alasan berdasarkan jarak, status buka, rasa (termasuk pasangan rasa kontras), sisa \textit{budget}, halal, dan belum dikunjungi. & Must & (1) Tidak memuat tenant tutup atau sudah dikunjungi.\newline (2) Setiap item menampilkan alasan.\newline (3) Muncul \(\le\)1 detik setelah \textit{exit event}.\newline (4) Bersifat deterministik untuk input yang sama. \\ \hline
+F08 & Smart Culinary Trail Planner & Input durasi (30/60/90 menit), \textit{budget}, dan rasa; menyusun itinerary dengan algoritma \textit{Nearest Neighbor}, estimasi biaya/waktu, progres otomatis dari \textit{dwell event}, pengingat sisa waktu, serta fitur \textit{Lewati Tenant}. & Must & (1) Input 60 menit \& Rp50.000 menghasilkan \(\ge\)2 tenant sesuai batas biaya dan waktu.\newline (2) Rute tidak bolak-balik.\newline (3) Selesai otomatis lewat \textit{dwell}.\newline (4) Pengingat muncul jika melebihi alokasi + 5 menit.\newline (5) \textit{Lewati Tenant} menyusun ulang sisa rute. \\ \hline
+\end{longtable}
+
+\subsection{Kebutuhan Fungsional Tambahan (F09--F12)}
+
+Selain delapan kebutuhan utama di atas, tim menambahkan empat kebutuhan fungsional pendukung (F09 wajib privasi serta F10--F12 sebagai fitur tambahan bernilai tinggi) sebagaimana dirangkum pada Tabel~\ref{tab:fungsional-tambahan}.
+
+\begin{longtable}{|L{0.07}|L{0.19}|L{0.31}|L{0.12}|L{0.31}|}
+\caption{Kebutuhan Fungsional Tambahan (F09--F12)}
+\label{tab:fungsional-tambahan}\\
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{ID} & \cellcolor[HTML]{D9EAF7}\textbf{Kebutuhan Tambahan} & \cellcolor[HTML]{D9EAF7}\textbf{Deskripsi Implementasi} & \cellcolor[HTML]{D9EAF7}\textbf{Prioritas} & \cellcolor[HTML]{D9EAF7}\textbf{Acceptance Criteria} \\ \hline
+\endfirsthead
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{ID} & \cellcolor[HTML]{D9EAF7}\textbf{Kebutuhan Tambahan} & \cellcolor[HTML]{D9EAF7}\textbf{Deskripsi Implementasi} & \cellcolor[HTML]{D9EAF7}\textbf{Prioritas} & \cellcolor[HTML]{D9EAF7}\textbf{Acceptance Criteria} \\ \hline
+\endhead
+F09 & Location Privacy \& Consent & Penjelasan transparan sebelum izin sistem; data lokasi hanya di perangkat; koordinat hanya dikirim ke OSRM saat layar navigasi aktif (tanpa identitas); backend hanya menerima data paspor/ulasan. & Must & (1) Penjelasan tampil sebelum dialog izin.\newline (2) Pelacakan berhenti saat Mode Jelajah dimatikan.\newline (3) Audit proxy HTTPS memverifikasi tidak ada koordinat dikirim ke backend Mangan Yuk. \\ \hline
+F10 & Paspor Kuliner \& Ulasan Tenant & Ulasan tenant (rating 1--5, menu wajib dipilih, teks/foto opsional) mencatat stempel digital pada dua trail tematik (\textit{Jejak Kuliner Nusantara} dan \textit{Manis-manis Bandung}, masing-masing 5 tenant) dan membuka \textit{badge}. Sinkronisasi ke REST API backend dengan \textit{fallback} AsyncStorage. & Could & (1) Stempel tercatat tanpa duplikasi per tenant.\newline (2) Progres trail tampil (mis. 3/5) dan \textit{badge} terbuka saat penuh.\newline (3) Data persisten saat aplikasi ditutup maupun saat backend tidak terjangkau. \\ \hline
+F11 & Akun Pengguna Lokal & Login/registrasi lokal (email, nama pengguna, kata sandi) dengan sesi disimpan di perangkat melalui \texttt{expo-secure-store}, opsi ``Ingat Saya'', dan halaman Profil. & Could & (1) Pengguna belum login diarahkan ke halaman login.\newline (2) Sesi bertahan setelah aplikasi dibuka ulang.\newline (3) Keluar akun menghapus sesi dari perangkat. \\ \hline
+F12 & Preferensi Halal & Opsi ``Hanya tenant halal'' pada onboarding dan Profil; menyaring tenant non-halal dan belum diverifikasi pada peta, pencarian, trail planner, rekomendasi, dan \textit{proximity trigger}. & Could & (1) Dapat diaktifkan/nonaktifkan di onboarding dan Profil.\newline (2) Saat aktif, tenant non-halal tidak muncul dan tidak memicu notifikasi \textit{proximity}. \\ \hline
+\end{longtable}
+
+\section{Spesifikasi Kebutuhan Non-Fungsional}
+
+Sembilan aspek kebutuhan non-fungsional beserta target terukur dan strategi verifikasinya disajikan pada Tabel~\ref{tab:non-fungsional}.
+
+\begin{longtable}{|L{0.18}|L{0.40}|L{0.42}|}
+\caption{Spesifikasi Kebutuhan Non-Fungsional}
+\label{tab:non-fungsional}\\
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{Aspek Non-Fungsional} & \cellcolor[HTML]{D9EAF7}\textbf{Ketentuan Minimum dan Target Terukur} & \cellcolor[HTML]{D9EAF7}\textbf{Strategi Implementasi dan Verifikasi} \\ \hline
+\endfirsthead
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{Aspek Non-Fungsional} & \cellcolor[HTML]{D9EAF7}\textbf{Ketentuan Minimum dan Target Terukur} & \cellcolor[HTML]{D9EAF7}\textbf{Strategi Implementasi dan Verifikasi} \\ \hline
+\endhead
+Usability & Mudah dipahami dan digunakan tanpa pelatihan khusus (target indeks UAT minimal 75\%, serta minimal 4/5 penguji menyelesaikan tugas \textit{eyes-free}). & Alur onboarding ringkas, label berbahasa Indonesia jelas, dan interaksi satu ketukan; diverifikasi melalui Beta Testing (UAT). \\ \hline
+Responsiveness & Waktu respons pencarian \textless{}1 detik, pemuatan kartu POI \(\le\)2 detik, dan notifikasi pemicu lokasi \(\le\)10--15 detik. & Seluruh data 31 POI, aset foto, dan audio dibundel secara lokal (\textit{offline-first}) dengan pemrosesan asinkron; diuji pada Alpha Testing. \\ \hline
+Accuracy & Pembacaan posisi dan pemicu geofence akurat di kondisi lorong kawasan; arah kompas deviasi \(\le\)30\textdegree{}. & Kalibrasi radius trigger 10 m, filter jitter akurasi \textgreater{}30 m, \textit{hysteresis} 10 m, dan \textit{cooldown} 30 menit; diverifikasi di lapangan. \\ \hline
+Accessibility & Informasi penting tidak bergantung pada satu jenis media saja. & Kombinasi teks kartu POI, foto tenant, narasi audio TTS, transkrip teks lengkap, serta umpan balik getar (\textit{haptics}). \\ \hline
+Reliability & Fungsi utama berjalan konsisten tanpa \textit{crash} selama pengujian lapangan maupun saat koneksi internet terputus. & Penanganan penolakan izin lokasi, \textit{fallback} rute garis lurus saat OSRM gagal, \textit{fallback} AsyncStorage untuk ulasan, serta unit/regression test. \\ \hline
+Privacy & Penggunaan data lokasi transparan dan terbatas hanya pada fungsi eksplorasi di perangkat. & Permintaan izin eksplisit di onboarding, penyimpanan riwayat hanya di perangkat, dan verifikasi log proxy HTTPS (F09). \\ \hline
+Consistency & Navigasi, ikon, tipografi, dan pola interaksi seragam di seluruh layar aplikasi. & Penggunaan token warna dan tipografi terstandar pada seluruh komponen antarmuka Expo Router. \\ \hline
+Compatibility & Berjalan baik pada perangkat Android sasaran dengan GPS aktif. & Pengujian pada perangkat fisik Android anggota tim dan validasi build APK rilis mandiri. \\ \hline
+Content Quality & Informasi menu, harga, status halal, dan cerita budaya relevan, akurat, dan jelas sumbernya. & Kurasi langsung data 31 tenant Sudirman Street Food oleh tim konten melalui survei lapangan dan referensi yang dicantumkan pada Daftar Pustaka. \\ \hline
+\end{longtable}

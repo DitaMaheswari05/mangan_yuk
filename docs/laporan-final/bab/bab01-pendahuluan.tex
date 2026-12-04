@@ -1,0 +1,72 @@
+% Bab 1: Pendahuluan
+\chapter{Pendahuluan}
+\label{bab:pendahuluan}
+
+\section{Latar Belakang dan Rumusan Masalah}
+
+Kawasan kuliner \textbf{Sudirman Street Day and Night Market}, Bandung, merupakan salah satu destinasi wisata kuliner populer yang menghadirkan puluhan tenant dengan ragam cita rasa, rentang harga, serta status kehalalan yang beragam. Dalam praktiknya, pengunjung---khususnya wisatawan maupun pengunjung dengan waktu dan anggaran kunjungan yang terbatas---kerap menghadapi kesulitan untuk menelusuri pilihan menu secara menyeluruh. Informasi mengenai lokasi tenant di sepanjang lorong kawasan, daftar menu, estimasi harga, hingga latar belakang kuliner lokal tersebar di berbagai platform atau hanya tersedia pada papan menu fisik di masing-masing gerai, sehingga pengunjung harus berjalan menyusuri lorong atau berpindah-pindah aplikasi sebelum memutuskan tempat makan.
+
+Kondisi tersebut menimbulkan beberapa rumusan masalah utama: (1) bagaimana membantu pengunjung memperoleh informasi menu, harga, status halal, serta cerita budaya kuliner secara kontekstual sesuai posisi mereka di kawasan tanpa harus membaca papan informasi fisik satu per satu; (2) bagaimana memandu navigasi pengunjung menuju tenant tertentu di lorong kawasan yang padat; dan (3) bagaimana membantu pengunjung merencanakan rangkaian kunjungan kuliner yang efisien sesuai durasi waktu, anggaran (\textit{budget}), dan preferensi rasa. Peluang transformasi digital hadir melalui pengembangan aplikasi eksplorasi berbasis lokasi (\textit{location-aware interactive exploration application}) dengan arsitektur \textit{offline-first} yang memadukan pelacakan posisi GPS, pemicu lokasi (\textit{geofencing}), narasi audio multimodal, serta perencana rute kuliner terpadu dalam satu aplikasi.
+
+\section{Nilai Transformasi Digital (Value Proposition)}
+
+Penerapan aplikasi \textbf{ManganYuk!} mengubah cara pengunjung mengeksplorasi kawasan Sudirman Street Food dari pola pencarian manual yang terfragmentasi menjadi pengalaman eksplorasi terpandu berbasis lokasi dan preferensi. Tabel~\ref{tab:value-proposition} membandingkan kondisi sebelum dan sesudah penerapan transformasi digital.
+
+\begin{longtable}{|L{0.18}|L{0.27}|L{0.28}|L{0.27}|}
+\caption{Perbandingan Nilai Transformasi Digital (Before vs. After)}
+\label{tab:value-proposition}\\
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{Aspek Eksplorasi} & \cellcolor[HTML]{D9EAF7}\textbf{Kondisi Sebelumnya (Before)} & \cellcolor[HTML]{D9EAF7}\textbf{Setelah Transformasi Digital (After)} & \cellcolor[HTML]{D9EAF7}\textbf{Nilai Tambah bagi Pengguna} \\ \hline
+\endfirsthead
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{Aspek Eksplorasi} & \cellcolor[HTML]{D9EAF7}\textbf{Kondisi Sebelumnya (Before)} & \cellcolor[HTML]{D9EAF7}\textbf{Setelah Transformasi Digital (After)} & \cellcolor[HTML]{D9EAF7}\textbf{Nilai Tambah bagi Pengguna} \\ \hline
+\endhead
+Akses informasi objek dan menu & Pengunjung harus mendatangi gerai satu per satu atau mencari informasi terpisah di berbagai platform daring untuk melihat menu, harga, dan status halal. & Aplikasi mendeteksi posisi pengguna dan menyajikan profil 31 tenant (foto, menu, harga, status halal, dan cerita budaya) secara otomatis maupun manual dalam satu aplikasi \textit{offline-first}. & Informasi tersedia instan dan kontekstual tanpa bergantung pada koneksi internet di kawasan padat. \\ \hline
+Navigasi dan rute kunjungan & Pengunjung mencari posisi tenant secara manual di sepanjang lorong kawasan dan sering berjalan bolak-balik tanpa urutan rute yang efisien. & Aplikasi menyediakan peta OpenStreetMap (MapLibre), rute jalan kaki OSRM, panah kompas, jarak \textit{real-time}, serta fitur \textit{Smart Culinary Trail Planner} (\textit{Nearest Neighbor}). & Menghemat waktu tempuh dan menghindarkan kebingungan arah di dalam kawasan. \\ \hline
+Interaksi dan cerita budaya & Pengunjung cenderung hanya fokus pada layar ponsel atau melewati sejarah kuliner lokal karena informasi budaya jarang tersaji di gerai. & Tersedia narasi audio budaya berdurasi 50--67 detik, panduan suara \textit{eyes-free} melalui tombol notifikasi \textit{lock screen}, dan Mode Jalan. & Pengunjung tetap aman dan nyaman berjalan sambil menikmati cerita kuliner tanpa terus menatap layar. \\ \hline
+Personalisasi dan keterlibatan & Pengunjung kesulitan menyaring makanan sesuai anggaran, preferensi rasa, atau kehalalan, serta belum ada pencatatan riwayat kunjungan yang menarik. & Tersedia pencarian toleran \textit{typo}, filter multi-kriteria (harga, rasa, halal), rekomendasi kontekstual pasca-kunjungan, serta Paspor Kuliner dan ulasan tenant. & Eksplorasi menjadi lebih personal, terarah sesuai \textit{budget}, dan mendorong keterlibatan melalui stempel serta \textit{badge} digital. \\ \hline
+\end{longtable}
+
+\section{Target Pengguna dan Pemangku Kepentingan}
+
+Kelompok pengguna utama dan pemangku kepentingan yang terlibat dalam ekosistem aplikasi \textbf{ManganYuk!} dirangkum pada Tabel~\ref{tab:target-pengguna}.
+
+\begin{longtable}{|L{0.28}|L{0.35}|L{0.37}|}
+\caption{Profil Target Pengguna dan Pemangku Kepentingan}
+\label{tab:target-pengguna}\\
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{Target Pengguna dan Stakeholder} & \cellcolor[HTML]{D9EAF7}\textbf{Karakteristik} & \cellcolor[HTML]{D9EAF7}\textbf{Kebutuhan Utama} \\ \hline
+\endfirsthead
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{Target Pengguna dan Stakeholder} & \cellcolor[HTML]{D9EAF7}\textbf{Karakteristik} & \cellcolor[HTML]{D9EAF7}\textbf{Kebutuhan Utama} \\ \hline
+\endhead
+Pengunjung kawasan kuliner (lokal dan non-lokal) & Individu atau kelompok yang berkunjung ke Sudirman Street Food dengan latar belakang preferensi rasa, anggaran, dan kebutuhan halal yang beragam. & Menemukan tenant yang sesuai preferensi dan anggaran, membandingkan menu/harga dalam satu platform, serta memahami keunikan kuliner lokal. \\ \hline
+Pengunjung dengan waktu kunjungan terbatas & Wisatawan atau pekerja yang ingin mengunjungi beberapa tenant dalam satu sesi kunjungan dengan durasi tertentu (misalnya 30--90 menit). & Menentukan prioritas kunjungan dan mendapatkan urutan rute efisien agar waktu dan anggaran tetap terkendali. \\ \hline
+Pengelola dan Tenant Sudirman Street Food & Pemilik gerai kuliner dan pengelola kawasan di Sudirman Street Day and Night Market, Bandung. & Pemerataan eksposur pengunjung ke berbagai titik lorong kawasan serta penyampaian informasi menu, harga, dan cerita tenant secara akurat. \\ \hline
+\end{longtable}
+
+\section{Deskripsi Produk, Tujuan, dan Batasan}
+
+\textbf{ManganYuk!} adalah aplikasi eksplorasi kuliner berbasis lokasi (\textit{location-based culinary \& local culture explorer}) pada platform Android yang membantu pengunjung dan wisatawan kawasan Sudirman Street Food, Bandung, untuk menemukan, menjelajahi, dan memahami ragam kuliner lokal beserta cerita budayanya secara efisien melalui pemicu lokasi GPS (\textit{geofencing}), \textit{Smart Culinary Trail Planner} berbasis preferensi (durasi, \textit{budget}, rasa, dan status halal), narasi audio multimodal \textit{eyes-free}, serta panduan navigasi interaktif di dalam aplikasi, sehingga pengguna memperoleh pengalaman jelajah kuliner yang terstruktur, hemat waktu, ramah privasi, dan kaya nilai budaya.
+
+Tujuan produk (\textit{Product Goals}) dan batasan lingkup (\textit{Non-Goals}) ditetapkan pada Tabel~\ref{tab:goals-nongoals}.
+
+\begin{longtable}{|L{0.50}|L{0.50}|}
+\caption{Tujuan Produk (Product Goals) dan Batasan Lingkup (Non-Goals)}
+\label{tab:goals-nongoals}\\
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{Tujuan Produk (Product Goals)} & \cellcolor[HTML]{D9EAF7}\textbf{Batasan Lingkup (Non-Goals)} \\ \hline
+\endfirsthead
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{Tujuan Produk (Product Goals)} & \cellcolor[HTML]{D9EAF7}\textbf{Batasan Lingkup (Non-Goals)} \\ \hline
+\endhead
+G01. Membantu pengunjung menemukan dan menerima informasi tenant kuliner secara otomatis berdasarkan lokasi/\textit{geofencing} saat eksplorasi di kawasan. & NG01. Aplikasi tidak menyediakan sistem pemesanan makanan daring (\textit{online food ordering}) maupun transaksi pembayaran digital (\textit{payment gateway}). \\ \hline
+G02. Membantu pengguna membandingkan menu, estimasi harga, dan status kehalalan antar-tenant secara langsung dalam satu aplikasi \textit{offline-first}. & NG02. Versi awal tidak menggunakan kecerdasan buatan/LLM untuk menghasilkan rekomendasi atau \textit{chatbot} (seluruh rekomendasi bersifat deterministik berbasis aturan). \\ \hline
+G03. Menyediakan peta interaktif dan navigasi rute jalan kaki di dalam aplikasi untuk memandu pengguna menuju tenant tujuan. & NG03. Aplikasi tidak menyediakan pembaruan stok menu atau antrean secara \textit{real-time} dari pihak tenant (estimasi durasi memakai rata-rata observasi). \\ \hline
+G04. Membantu pengguna mengoptimalkan waktu dan anggaran kunjungan melalui penyusunan rute kuliner dan pengingat durasi kunjungan (\textit{dwell time}). & NG04. Cakupan wilayah berfokus pada \textit{pilot project} Sudirman Street Day and Night Market, Bandung, belum mencakup kawasan kuliner lain. \\ \hline
+G05. Menyampaikan cerita kuliner lokal melalui narasi audio \textit{eyes-free} dan mendorong keterlibatan pengguna lewat Paspor Kuliner. & NG05. Aplikasi tidak menyediakan fitur reservasi meja atau tempat duduk secara langsung. \\ \hline
+\end{longtable}
+
+\section{Sistematika Penulisan}
+
+Laporan ini disusun secara berurutan mengikuti tahapan pengerjaan proyek selama lima sprint. Bab 1 menjelaskan latar belakang masalah, nilai transformasi digital, target pengguna, tujuan, dan batasan produk. Bab 2 menguraikan konsep pengalaman eksplorasi, alur pengguna, serta spesifikasi kebutuhan fungsional dan non-fungsional. Bab 3 membahas perancangan Point of Interest (POI), mekanisme \textit{Location Trigger}, prototipe awal, arsitektur sistem, dan pengungkapan penggunaan alat AI. Bab 4 mencatat pembagian tugas tim, pelaksanaan Sprint 1 hingga Sprint 5, tampilan hasil implementasi, panduan penggunaan, dan riwayat perubahan. Bab 5 menyajikan hasil pengujian lapangan (\textit{Alpha Testing}, perbaikan \textit{defect}, dan \textit{Beta Testing}) serta matriks kepatuhan produk. Bab 6 menutup laporan dengan kesimpulan, keterbatasan, saran pengembangan, ringkasan video \textit{showcase}, dan daftar luaran akhir, dilengkapi Lampiran A hingga Lampiran E termasuk log aktivitas rinci per anggota di setiap sprint.

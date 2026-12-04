@@ -1,0 +1,199 @@
+% Bab 3: Perancangan Sistem dan Teknologi
+\chapter{Perancangan Sistem dan Teknologi}
+\label{bab:perancangan-sistem}
+
+\section{Perancangan Point of Interest (POI)}
+
+Dataset POI disimpan pada berkas \texttt{frontend/src/data/pois.json} dan dibundel langsung di dalam APK agar dapat diakses secara \textit{offline}. Dari target minimal 10 POI pada baseline awal, dataset final telah diperluas menjadi \textbf{31 POI tenant} aktif di kawasan Sudirman Street Day and Night Market, Bandung (pusat kawasan \(-6.92089, 107.60057\); geofence kawasan radius 100 m). Seluruh POI menggunakan radius \textit{proximity trigger} 10 m, aturan \textit{dwell event} \(\ge\)3 menit, \textit{exit event} pada jarak \textgreater{} radius + 10 m, serta atribut status kehalalan (halal, non-halal, atau belum diverifikasi). Katalog lengkap 31 POI disajikan pada Tabel~\ref{tab:katalog-poi}.
+
+\begin{landscapepage}
+\begin{longtable}{|L{0.06}|L{0.18}|L{0.13}|L{0.14}|L{0.21}|L{0.11}|L{0.17}|}
+\caption{Katalog Point of Interest (POI) Sudirman Street Food}
+\label{tab:katalog-poi}\\
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{ID POI} & \cellcolor[HTML]{D9EAF7}\textbf{Nama POI} & \cellcolor[HTML]{D9EAF7}\textbf{Kategori} & \cellcolor[HTML]{D9EAF7}\textbf{Lokasi dan Koordinat} & \cellcolor[HTML]{D9EAF7}\textbf{Konten} & \cellcolor[HTML]{D9EAF7}\textbf{Aturan Pemicu} & \cellcolor[HTML]{D9EAF7}\textbf{Respons Sistem} \\ \hline
+\endfirsthead
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{ID POI} & \cellcolor[HTML]{D9EAF7}\textbf{Nama POI} & \cellcolor[HTML]{D9EAF7}\textbf{Kategori} & \cellcolor[HTML]{D9EAF7}\textbf{Lokasi dan Koordinat} & \cellcolor[HTML]{D9EAF7}\textbf{Konten} & \cellcolor[HTML]{D9EAF7}\textbf{Aturan Pemicu} & \cellcolor[HTML]{D9EAF7}\textbf{Respons Sistem} \\ \hline
+\endhead
+\textbf{P01} & Traditional Fried Food from West Borneo & Gorengan / Manis-Gurih & (-6.92133, 107.60065) & 2 foto, 9 menu \& harga, jam buka, audio 56s + transkrip & Masuk radius 10 m & Kartu POI, getar, dan prompt audio (Dengar/Lewati) \\ \hline
+\textbf{P02} & Swike Asli JTW & Swike / Gurih & (-6.92129, 107.60065) & 1 foto, 19 menu \& harga, jam buka, audio 53s + transkrip & Masuk radius 10 m & Kartu POI, getar, dan prompt audio (Dengar/Lewati) \\ \hline
+\textbf{P03} & Bebek Gober Bumbu Hitam & Bebek / Gurih-Pedas & (-6.92129, 107.60060) & 2 foto, 11 menu \& harga, jam buka, audio 54s + transkrip & Masuk radius 10 m & Kartu POI, getar, dan prompt audio (Dengar/Lewati) \\ \hline
+\textbf{P04} & Pigbull & Nasi Campur / Gurih-Manis & (-6.92130, 107.60059) & 2 foto, 17 menu \& harga, jam buka, audio 60s + transkrip & Masuk radius 10 m & Kartu POI, getar, dan prompt audio (Dengar/Lewati) \\ \hline
+\textbf{P05} & Awin Kwetiau Siantar & Kwetiau / Gurih & (-6.92104, 107.60054) & 2 foto, 14 menu \& harga, jam buka, audio 55s + transkrip & Masuk radius 10 m & Kartu POI, getar, dan prompt audio (Dengar/Lewati) \\ \hline
+\textbf{P06} & Sedap The Best Chinese Food & Chinese Food / Gurih & (-6.92093, 107.60053) & 1 foto, 23 menu \& harga, jam buka, audio 63s + transkrip & Masuk radius 10 m & Kartu POI, getar, dan prompt audio (Dengar/Lewati) \\ \hline
+\textbf{P07} & Gou Cheng Hiang & Bak Kut Teh / Gurih & (-6.92093, 107.60046) & 1 foto, 21 menu \& harga, jam buka, audio 59s + transkrip & Masuk radius 10 m & Kartu POI, getar, dan prompt audio (Dengar/Lewati) \\ \hline
+\textbf{P08} & Dapur Sotoku & Soto \& Sop / Gurih & (-6.92084, 107.60047) & 1 foto, 12 menu \& harga, jam buka, audio 57s + transkrip & Masuk radius 10 m & Kartu POI, getar, dan prompt audio (Dengar/Lewati) \\ \hline
+\textbf{P09} & Klypot & Claypot \& Puding / Manis-Gurih & (-6.92078, 107.60048) & 1 foto, 15 menu \& harga, jam buka, audio 60s + transkrip & Masuk radius 10 m & Kartu POI, getar, dan prompt audio (Dengar/Lewati) \\ \hline
+\textbf{P10} & Umai & Japanese Food / Gurih-Pedas & (-6.92067, 107.60058) & 1 foto, 9 menu \& harga, jam buka, audio 62s + transkrip & Masuk radius 10 m & Kartu POI, getar, dan prompt audio (Dengar/Lewati) \\ \hline
+\textbf{P11} & Hong Nam & Bak Kut Teh / Gurih-Pedas & (-6.92069, 107.60048) & 1 foto, 19 menu \& harga, jam buka, audio 51s + transkrip & Masuk radius 10 m & Kartu POI, getar, dan prompt audio (Dengar/Lewati) \\ \hline
+\textbf{P12} & Pandu Baso Goreng Tenggiri & Bakso Goreng / Gurih & (-6.92069, 107.60048) & 1 foto, 4 menu \& harga, jam buka, audio 53s + transkrip & Masuk radius 10 m & Kartu POI, getar, dan prompt audio (Dengar/Lewati) \\ \hline
+\textbf{P13} & Segulung Babi & Nasi \& Bakmie Babi / Gurih-Pedas & (-6.92069, 107.60048) & 1 foto, 37 menu \& harga, jam buka, audio 58s + transkrip & Masuk radius 10 m & Kartu POI, getar, dan prompt audio (Dengar/Lewati) \\ \hline
+\textbf{P14} & Bacuk Sultan Agung & Nasi Goreng Babi / Gurih & (-6.92063, 107.60058) & 1 foto, 30 menu \& harga, jam buka, audio 54s + transkrip & Masuk radius 10 m & Kartu POI, getar, dan prompt audio (Dengar/Lewati) \\ \hline
+\textbf{P15} & Hau's Tea & Cakue \& Bakso / Gurih & (-6.92063, 107.60058) & 3 foto, 15 menu \& harga, jam buka, audio 55s + transkrip & Masuk radius 10 m & Kartu POI, getar, dan prompt audio (Dengar/Lewati) \\ \hline
+\textbf{P16} & Kuo Tie Kelenteng & Kuo Tie / Gurih & (-6.92063, 107.60058) & 1 foto, 3 menu \& harga, jam buka, audio 56s + transkrip & Masuk radius 10 m & Kartu POI, getar, dan prompt audio (Dengar/Lewati) \\ \hline
+\textbf{P17} & Nasi Goreng Babi Samcan Crispy & Nasi Goreng / Gurih & (-6.92068, 107.60063) & 2 foto, 20 menu \& harga, jam buka, audio 53s + transkrip & Masuk radius 10 m & Kartu POI, getar, dan prompt audio (Dengar/Lewati) \\ \hline
+\textbf{P18} & Jazz Coffee & Kopi / Aromatik-Manis & (-6.92079, 107.60063) & 2 foto, 21 menu \& harga, jam buka, audio 59s + transkrip & Masuk radius 10 m & Kartu POI, getar, dan prompt audio (Dengar/Lewati) \\ \hline
+\textbf{P19} & Nasi Campur Kencana99 & Nasi Campur / Gurih & (-6.92056, 107.60139) & 2 foto, 35 menu \& harga, jam buka, audio 59s + transkrip & Masuk radius 10 m & Kartu POI, getar, dan prompt audio (Dengar/Lewati) \\ \hline
+\textbf{P20} & Kuwali Kwetiaw Bakar \& Nasi Goreng Samcan & Kwetiau / Gurih & (-6.92077, 107.60065) & 2 foto, 39 menu \& harga, jam buka, audio 62s + transkrip & Masuk radius 10 m & Kartu POI, getar, dan prompt audio (Dengar/Lewati) \\ \hline
+\textbf{P21} & Susu Mbok Darmi & Susu / Manis & (-6.92069, 107.60067) & 1 foto, 15 menu \& harga, jam buka, audio 56s + transkrip & Masuk radius 10 m & Kartu POI, getar, dan prompt audio (Dengar/Lewati) \\ \hline
+\textbf{P22} & D'Cheers & Bir \& Koktail / Segar & (-6.92120, 107.60060) & 2 foto, 27 menu \& harga, jam buka, audio 58s + transkrip & Masuk radius 10 m & Kartu POI, getar, dan prompt audio (Dengar/Lewati) \\ \hline
+\textbf{P23} & Medan & Bakmie Medan / Gurih & (-6.92115, 107.60054) & 4 foto, 36 menu \& harga, jam buka, audio 59s + transkrip & Masuk radius 10 m & Kartu POI, getar, dan prompt audio (Dengar/Lewati) \\ \hline
+\textbf{P24} & Sotomie Sukabumi Ko Ricky \& Happy Time & Mie Berkuah / Gurih & (-6.92101, 107.60048) & 1 foto, 45 menu \& harga, jam buka, audio 50s + transkrip & Masuk radius 10 m & Kartu POI, getar, dan prompt audio (Dengar/Lewati) \\ \hline
+\textbf{P25} & Rainbow Juice & Jus / Segar-Manis & (-6.92075, 107.60055) & 44 menu \& harga, jam buka, audio 57s + transkrip & Masuk radius 10 m & Kartu POI, getar, dan prompt audio (Dengar/Lewati) \\ \hline
+\textbf{P26} & Pempek Gochan & Pempek / Gurih & (-6.92071, 107.60061) & 1 foto, 32 menu \& harga, jam buka, audio 58s + transkrip & Masuk radius 10 m & Kartu POI, getar, dan prompt audio (Dengar/Lewati) \\ \hline
+\textbf{P27} & Mie Susu & Mie \& Ronde / Manis-Gurih & (-6.92066, 107.60065) & 2 foto, 7 menu \& harga, jam buka, audio 56s + transkrip & Masuk radius 10 m & Kartu POI, getar, dan prompt audio (Dengar/Lewati) \\ \hline
+\textbf{P28} & Waroenk Laris & Samcan / Gurih-Pedas & (-6.92071, 107.60062) & 20 menu \& harga, jam buka, audio 67s + transkrip & Masuk radius 10 m & Kartu POI, getar, dan prompt audio (Dengar/Lewati) \\ \hline
+\textbf{P29} & Bacang Babi & Bacang \& Bakpao / Gurih-Manis & (-6.92066, 107.60066) & 1 foto, 13 menu \& harga, jam buka, audio 57s + transkrip & Masuk radius 10 m & Kartu POI, getar, dan prompt audio (Dengar/Lewati) \\ \hline
+\textbf{P30} & Sate Babi Wibisana & Sate / Gurih-Pedas & (-6.92120, 107.60062) & 3 foto, 21 menu \& harga, jam buka, audio 60s + transkrip & Masuk radius 10 m & Kartu POI, getar, dan prompt audio (Dengar/Lewati) \\ \hline
+\textbf{P31} & El Paso & Meksiko / Gurih & (-6.92086, 107.60057) & 2 foto, 14 menu \& harga, jam buka, audio 56s + transkrip & Masuk radius 10 m & Kartu POI, getar, dan prompt audio (Dengar/Lewati) \\ \hline
+\end{longtable}
+\end{landscapepage}
+
+\section{Perancangan Mekanisme Location Trigger}
+
+Berdasarkan kondisi lapangan Sudirman Street Food yang berupa koridor semi-terbuka dengan jarak antargerai yang rapat dan tanpa infrastruktur \textit{beacon} fisik, tim memilih teknologi \textbf{GPS Geofencing berbasis perangkat lunak} menggunakan \texttt{expo-location} dan \texttt{expo-task-manager} melalui Android \textit{Foreground Service}. Alasan pemilihan teknologi ini adalah kemudahan instalasi di perangkat pengguna tanpa memerlukan perangkat keras tambahan di tiap tenant serta dukungan penuh untuk pemantauan di \textit{background} saat ponsel berada di saku.
+
+Alur logika pemicu lokasi (Gambar~\ref{fig:diagram-location-trigger}) menerapkan beberapa mekanisme pengaman:
+\begin{enumerate}
+  \item \textbf{Pembacaan lokasi dan penyaringan akurasi:} Saat Mode Jelajah aktif, posisi dibaca tiap \(\pm\)5 detik. Pembacaan dengan akurasi lebih buruk dari 30 m diabaikan dan pemicu otomatis ditunda dengan banner peringatan agar tidak terjadi trigger palsu akibat pantulan sinyal kanopi.
+  \item \textbf{Entry event kawasan:} Jarak ke pusat kawasan dihitung memakai rumus \textit{Haversine}. Saat masuk radius 100 m, notifikasi sambutan muncul.
+  \item \textbf{Proximity event, anti-pemicuan berulang, dan filter halal:} Saat jarak ke POI \(\le\)10 m (diperluas dari 5 m setelah uji awal W11), sistem memeriksa apakah POI sedang berada dalam masa \textit{cooldown} 30 menit dan memeriksa preferensi halal (F12). Jika lolos, notifikasi interaktif (Dengar/Lewati), getar haptik, dan prompt audio dijalankan tanpa muncul ulang selama pengguna masih berada di area yang sama.
+  \item \textbf{Dwell event dan exit event:} Bertahan \(\ge\)3 menit di dalam radius POI mencatat kunjungan otomatis dan memperbarui progres \textit{trail}. Saat pengguna menjauh melebihi radius + 10 m (\textit{hysteresis}), sistem memicu \textit{exit event} untuk menampilkan 3 rekomendasi berikutnya. Seluruh status \textit{cooldown} dan \textit{timer} disimpan persisten di AsyncStorage.
+  \item \textbf{Mekanisme cadangan saat sinyal melemah:} Jika akurasi GPS \textgreater{}30 m atau izin lokasi ditolak, pengguna tetap dapat mengetuk daftar ``Tenant di sekitar'' atau marker pada peta secara manual untuk membuka kartu POI dan memutar audio narasi.
+\end{enumerate}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\textwidth,height=0.72\textheight,keepaspectratio]{images/diagram-location-trigger.png}
+\caption{Diagram Logika Pemicu Lokasi (Location-Trigger Logic)}
+\label{fig:diagram-location-trigger}
+\end{figure}
+
+\section{Perancangan Antarmuka Awal (Low-Fidelity Prototype)}
+
+Daftar layar dan keadaan antarmuka utama yang dirancang dan diimplementasikan pada \texttt{frontend/\hspace{0pt}app/} tercantum pada Tabel~\ref{tab:screen-list}.
+
+\begin{longtable}{|L{0.10}|L{0.22}|L{0.48}|L{0.20}|}
+\caption{Daftar Layar dan Keadaan Antarmuka (Screen and State List)}
+\label{tab:screen-list}\\
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{ID} & \cellcolor[HTML]{D9EAF7}\textbf{Layar atau Keadaan (Screen/State)} & \cellcolor[HTML]{D9EAF7}\textbf{Tujuan Fungsional} & \cellcolor[HTML]{D9EAF7}\textbf{Terkait Kebutuhan} \\ \hline
+\endfirsthead
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{ID} & \cellcolor[HTML]{D9EAF7}\textbf{Layar atau Keadaan (Screen/State)} & \cellcolor[HTML]{D9EAF7}\textbf{Tujuan Fungsional} & \cellcolor[HTML]{D9EAF7}\textbf{Terkait Kebutuhan} \\ \hline
+\endhead
+UI01 & Login \& Registrasi & Masuk atau mendaftar akun pengguna lokal sebelum memakai aplikasi & F11 \\ \hline
+UI02--06 & Onboarding (Welcome, Izin Lokasi, Tanpa Lokasi, Notifikasi, Preferensi) & Mengedukasi privasi lokasi, meminta izin GPS/notifikasi, dan mengatur preferensi rasa serta opsi halal & F01, F02, F04, F07, F08, F09, F12 \\ \hline
+UI07 & Explore Map (Beranda) & Menampilkan posisi pengguna, batas kawasan, marker 31 POI, status area, dan tombol Mode Jelajah & F01, F02, F06, F09 \\ \hline
+UI08 & POI Trigger Notification & Notifikasi \textit{entry}/\textit{proximity} dengan tombol aksi Dengar / Lewati di \textit{lock screen} & F02, F04 \\ \hline
+UI09 & POI Detail & Menampilkan foto, daftar menu \& harga, jam buka, status halal, pemutar audio, transkrip, dan ulasan & F03, F04, F10 \\ \hline
+UI10 & Search \& Filter & Pencarian toleran \textit{typo} (Fuse.js) dengan filter harga, rasa, jenis, status buka, dan halal & F05, F12 \\ \hline
+UI11 & Navigasi Dalam Aplikasi & Menampilkan rute jalan kaki OSRM, jarak meter, panah kompas, panduan audio, dan deteksi tiba & F04, F06 \\ \hline
+UI12--14 & Trail Planner, Itinerary \& Summary & Form durasi/budget/rasa, daftar rute \textit{Nearest Neighbor}, progres, Lewati Tenant, dan ringkasan akhir & F07, F08 \\ \hline
+UI15--17 & Paspor Kuliner, Profil \& Form Ulasan & Trail tematik, stempel digital, \textit{badge}, riwayat ulasan, pengaturan preferensi, serta modal tambah ulasan & F09, F10, F11, F12 \\ \hline
+\end{longtable}
+
+\begin{figure}[H]
+\centering
+\fbox{\parbox{0.92\textwidth}{\centering\vspace{1.2cm}
+\textbf{[Sisipkan Gambar Low-Fidelity Wireframe Utama di Sini]}\\[6pt]
+\small Memperlihatkan transisi layar saat pengguna di luar area POI, mendekati POI, menerima notifikasi pemicu, membuka detail informasi, serta menggunakan navigasi.\\[4pt]
+\textit{(Tautan desain Figma / ekspor wireframe tim)}
+\vspace{1.2cm}}}
+\caption{Low-Fidelity Wireframe Alur Eksplorasi Utama}
+\label{fig:wireframe}
+\end{figure}
+
+\section{Arsitektur Sistem dan Tumpukan Teknologi (Technology Stack)}
+
+Arsitektur sistem \textbf{ManganYuk!} menerapkan paradigma \textit{offline-first} dengan pemisahan jelas antara \textit{pipeline} kurasi konten di sisi pengembangan dan eksekusi aplikasi mandiri di perangkat Android pengguna, sebagaimana diilustrasikan pada Gambar~\ref{fig:arsitektur-sistem}.
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\sffamily\footnotesize,
+  box/.style={draw=black!75, thick, rounded corners=4pt, fill=blue!6, minimum width=3.4cm, minimum height=1.1cm, align=center, inner sep=5pt},
+  ext/.style={draw=black!75, thick, rounded corners=4pt, fill=orange!10, minimum width=3.4cm, minimum height=1.1cm, align=center, inner sep=5pt},
+  store/.style={draw=black!75, thick, rounded corners=4pt, fill=green!7, minimum width=3.2cm, minimum height=1.0cm, align=center, inner sep=5pt},
+  arr/.style={-{Stealth[length=2.5mm]}, thick, draw=black!70},
+  darr/.style={-{Stealth[length=2.5mm]}, dashed, thick, draw=black!60}
+]
+
+% Pipeline build-time
+\node[box, fill=gray!10] (content) at (0, 5.2) {\textbf{Bahan Konten}\\(\texttt{content/}: Foto, Audio TTS, Transkrip)};
+\node[box, fill=gray!10] (supa) at (5.2, 5.2) {\textbf{Supabase Content Pipeline}\\(Postgres + Storage + \texttt{export-content.ts})};
+\node[store] (bundle) at (10.4, 5.2) {\textbf{Bundel Lokal APK}\\(\texttt{pois.json}, \texttt{trails.json}, Foto, Audio)};
+
+% Mobile App
+\node[box] (ui) at (0, 2.2) {\textbf{Antarmuka Expo Router}\\(Explore, Detail, Search, Trail, Paspor, Profil)};
+\node[box] (logic) at (5.2, 2.2) {\textbf{Engine Logika Lokal}\\(Geofence Haversine, Fuse.js, Trail NN, Rekomendasi)};
+\node[box] (sensor) at (10.4, 2.2) {\textbf{Layanan Perangkat}\\(\texttt{expo-location}, \texttt{task-manager}, \texttt{audio}, \texttt{notifications})};
+\node[store] (localdb) at (5.2, 0.0) {\textbf{Penyimpanan Perangkat}\\(Zustand, AsyncStorage, SecureStore)};
+
+\begin{scope}[on background layer]
+  \node[draw=black!80, thick, rounded corners=6pt, fill=blue!2, fit=(ui)(logic)(sensor)(localdb), inner xsep=12pt, inner ysep=12pt, label={[font=\sffamily\bfseries\small, yshift=-14pt]north:Aplikasi Mobile Android ManganYuk! (React Native + Expo TypeScript)}] (appbox) {};
+\end{scope}
+
+% External runtime services
+\node[ext] (osrm) at (0, -2.5) {\textbf{Layanan Peta \& Rute}\\Tile OSM (MapLibre) + OSRM Publik\\(\textit{Hanya koordinat rute saat navigasi})};
+\node[ext] (api) at (10.4, -2.5) {\textbf{Backend Mangan Yuk}\\(Express + Prisma + Supabase)\\(\texttt{/v1/passport}, \texttt{/v1/reviews}, tanpa koordinat)};
+
+% Arrows
+\draw[arr] (content) -- node[above, font=\sffamily\scriptsize] {Unggah} (supa);
+\draw[arr] (supa) -- node[above, font=\sffamily\scriptsize] {Build-time export} (bundle);
+\draw[arr] (bundle) -- node[right, font=\sffamily\scriptsize] {Dibaca lokal} (logic);
+\draw[arr] (ui) -- (logic);
+\draw[arr] (logic) -- (sensor);
+\draw[arr] (logic) -- (localdb);
+\draw[darr] (ui) -- node[left, font=\sffamily\scriptsize] {Tile / Rute} (osrm);
+\draw[darr] (localdb) -- node[right, font=\sffamily\scriptsize] {Sync + fallback} (api);
+
+\end{tikzpicture}%
+}
+\caption{Diagram Arsitektur Sistem Aplikasi ManganYuk!}
+\label{fig:arsitektur-sistem}
+\end{figure}
+
+Tumpukan teknologi final yang digunakan beserta catatan perubahannya dari rencana awal Minggu ke-9 dirangkum pada Tabel~\ref{tab:tech-stack}.
+
+\begin{longtable}{|L{0.18}|L{0.31}|L{0.27}|L{0.24}|}
+\caption{Tumpukan Teknologi Final (Final Technology Stack)}
+\label{tab:tech-stack}\\
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{Komponen} & \cellcolor[HTML]{D9EAF7}\textbf{Teknologi Final} & \cellcolor[HTML]{D9EAF7}\textbf{Fungsi Penggunaan} & \cellcolor[HTML]{D9EAF7}\textbf{Catatan Perubahan dari Minggu ke-9} \\ \hline
+\endfirsthead
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{Komponen} & \cellcolor[HTML]{D9EAF7}\textbf{Teknologi Final} & \cellcolor[HTML]{D9EAF7}\textbf{Fungsi Penggunaan} & \cellcolor[HTML]{D9EAF7}\textbf{Catatan Perubahan dari Minggu ke-9} \\ \hline
+\endhead
+Aplikasi Mobile & React Native 0.88 + Expo SDK 58 (TypeScript), Expo Router & Pengembangan antarmuka, navigasi, dan build APK Android & Sesuai rencana awal. \\ \hline
+Layanan Lokasi & \texttt{expo-location} + \texttt{expo-task-manager} + modul geofence internal & Pembacaan GPS akurasi tinggi, \textit{foreground service} Mode Jelajah, kompas, \textit{haversine}, \textit{hysteresis}, dan \textit{cooldown} & Radius \textit{proximity} disesuaikan dari 5 m ke 10 m pada W11. \\ \hline
+Peta dan Navigasi & MapLibre React Native (tile OSM) + OSRM publik (profil pejalan kaki) & Render peta, batas kawasan GeoJSON, marker 31 POI, dan rute jalan kaki (\textit{fallback} garis lurus) & Beralih dari \texttt{react-native-maps} ke MapLibre dan menambah rute OSRM (v1.3, v1.6, v1.7). \\ \hline
+Penyimpanan Data & JSON lokal (\texttt{pois.json}), AsyncStorage, \texttt{expo-secure-store}, Zustand & Data 31 POI \textit{offline}, preferensi, riwayat kunjungan, progres trail, dan sesi akun lokal & Ditambah \texttt{expo-secure-store} untuk akun lokal F11. \\ \hline
+Audio dan Multimedia & \texttt{expo-audio}, \texttt{expo-speech}, \texttt{expo-haptics}, \texttt{expo-notifications}, \texttt{expo-image-picker} & Pemutaran narasi TTS lokal, panduan suara navigasi, getaran, notifikasi \textit{lock screen}, dan foto ulasan & Ditambah \texttt{expo-image-picker} untuk foto ulasan F10. \\ \hline
+Pencarian \& Backend & Fuse.js; Backend Node.js (Express + Prisma) + Supabase (Postgres \& Storage) & Pencarian lokal toleran \textit{typo}; \textit{pipeline} ekspor konten dan REST API \texttt{/v1/passport} \& \texttt{/v1/reviews} & Backend ditambahkan pada W14 untuk sinkronisasi ulasan dan paspor (v1.9). \\ \hline
+\end{longtable}
+
+\section{Pengungkapan Penggunaan AI dan Perangkat Pengembangan (AI and Tools Disclosure)}
+
+Selama proses perancangan, pengembangan, hingga pengujian, tim memanfaatkan alat bantu AI dan perangkat pengembangan modern secara bertanggung jawab dengan verifikasi manual penuh, sebagaimana dicatat pada Tabel~\ref{tab:ai-disclosure}.
+
+\begin{longtable}{|L{0.16}|L{0.16}|L{0.25}|L{0.25}|L{0.18}|}
+\caption{Pengungkapan Penggunaan AI, Alat Pengembangan, dan Akuntabilitas Tim}
+\label{tab:ai-disclosure}\\
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{Aktivitas} & \cellcolor[HTML]{D9EAF7}\textbf{AI atau Alat yang Digunakan} & \cellcolor[HTML]{D9EAF7}\textbf{Penggunaan Nyata} & \cellcolor[HTML]{D9EAF7}\textbf{Cara Verifikasi oleh Tim} & \cellcolor[HTML]{D9EAF7}\textbf{Penanggung Jawab} \\ \hline
+\endfirsthead
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{Aktivitas} & \cellcolor[HTML]{D9EAF7}\textbf{AI atau Alat yang Digunakan} & \cellcolor[HTML]{D9EAF7}\textbf{Penggunaan Nyata} & \cellcolor[HTML]{D9EAF7}\textbf{Cara Verifikasi oleh Tim} & \cellcolor[HTML]{D9EAF7}\textbf{Penanggung Jawab} \\ \hline
+\endhead
+Perencanaan dan PRD & Claude, ChatGPT & Mengkritisi kelengkapan \textit{user flow} dan menyusun \textit{Acceptance Criteria} F01--F12. & Tim mencocokkan hasil dengan survei lapangan Sudirman Street Food dan menyetujui baseline secara manual. & Raka Adhitya Nugraha (18223013) \\ \hline
+Desain UI dan Prototipe & Figma, AI design assistant & Penyusunan alternatif tata letak kartu POI, onboarding privasi, dan token desain. & Review antarmuka pada perangkat fisik Android untuk memastikan keterbacaan dan konsistensi. & Anggita Najmi Layali (18223122) \\ \hline
+Pemrograman (Coding) & Claude Code, Antigravity & Inisialisasi struktur monorepo, boilerplate komponen React Native, modul geofence, algoritma \textit{Nearest Neighbor}, dan skrip ekspor Supabase. & \textit{Code review} lewat Pull Request GitHub, \textit{typecheck} (\texttt{tsc}), \textit{lint}, dan uji fungsi pada perangkat Android. & Samantha Laqueenna G. (13523138), Dita Maheswari (13523125), Theresia Ivana M. S (18223126) \\ \hline
+Debugging dan Optimasi & Claude, ChatGPT & Analisis log error Metro/Logcat, izin lokasi \textit{background}, notifikasi interaktif, dan sinkronisasi \textit{dependency} \texttt{package-lock.json}. & Pengujian ulang langsung pada Android Emulator dan perangkat fisik hingga bug tertutup. & Dita Maheswari (13523125), Samantha Laqueenna G. (13523138) \\ \hline
+Konten Multimodal & Generator audio TTS, editor naskah AI & Penyusunan draf naskah cerita kuliner Sunda dan konversi ke audio narasi berdurasi 50--67 detik. & Pemeriksaan akurasi fakta menu, harga, status halal, dan kualitas pelafalan audio secara manual. & Anggita Najmi Layali (18223122), Theresia Ivana M. S (18223126) \\ \hline
+Pengujian dan Dokumentasi & Claude, Antigravity, Jest, Vitest & Penyusunan unit test (302 Jest + 37 Vitest), matriks keterlacakan, serta penyusunan dokumen LaTeX PRD, Testing, dan Laporan Akhir. & Validasi langsung melalui Alpha Testing (51/51 TC) di perangkat Android dan pengecekan kompilasi dokumen. & Raka Adhitya Nugraha (18223013), Seluruh Tim \\ \hline
+\end{longtable}
+
+\textbf{Pernyataan Akuntabilitas Tim:} Setiap anggota kelompok memahami alur kerja, keputusan desain, arsitektur, serta modul kode yang menjadi tanggung jawabnya dan siap menjelaskan hasil pengembangan yang dibantu oleh perangkat AI.
