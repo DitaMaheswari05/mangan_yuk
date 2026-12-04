@@ -1,0 +1,67 @@
+% Bab 6: Penutup
+\chapter{Penutup}
+\label{bab:penutup}
+
+\section{Kesimpulan}
+
+Berdasarkan perancangan, implementasi selama lima sprint, serta pengujian produk \textbf{ManganYuk!} pada studi kasus kawasan kuliner Sudirman Street Day and Night Market, Bandung, dapat disimpulkan hal-hal berikut:
+\begin{enumerate}
+  \item \textbf{Pemenuhan Kebutuhan dan Alpha Testing:} Seluruh kebutuhan fungsional utama (F01--F08) serta kebutuhan tambahan (F09--F12) telah terimplementasi penuh dalam aplikasi Android berarsitektur \textit{offline-first} dengan 31 POI terkurasi. Pada Alpha Testing di perangkat Android, seluruh \textbf{51 dari 51 Test Case (100\%)} berstatus \textbf{Pass}, didukung kelulusan 302/302 unit test Jest (32 suite frontend), 37/37 unit test Vitest (backend), serta 0 error \textit{typecheck} setelah penutupan defect \texttt{DF-01}.
+  \item \textbf{Hasil Beta Testing (UAT):} Masukan kualitatif dari 3 responden di luar tim pengembang (Tabel~\ref{tab:masukan-uat}) seluruhnya telah ditindaklanjuti dan diverifikasi melalui kode serta unit test (termasuk \texttt{ratings.test.ts}, \texttt{account-scope.test.ts}, dan \texttt{settings.test.ts}). Dari 2 responden yang telah mengisi kuesioner skala Likert 1--5, diperoleh Indeks Penerimaan \textbf{90,00\%} (Kualitas Sistem), \textbf{86,67\%} (Kualitas Informasi), \textbf{93,33\%} (Kualitas Layanan), \textbf{93,33\%} (Kepuasan Pengguna), dan \textbf{90,83\%} secara keseluruhan (\textbf{Sangat Diterima}).
+  \item \textbf{Dampak Transformasi Digital:} \textbf{ManganYuk!} menjawab rumusan masalah eksplorasi kawasan kuliner dengan menyatukan informasi menu, harga, status halal, dan cerita budaya ke dalam satu platform \textit{offline-first}, menghadirkan narasi audio \textit{eyes-free} dari \textit{lock screen}, memandu navigasi jalan kaki dalam aplikasi (MapLibre + OSRM), serta mengoptimalkan waktu dan anggaran pengunjung lewat \textit{Smart Culinary Trail Planner} tanpa mengorbankan privasi lokasi pengguna.
+\end{enumerate}
+
+\section{Keterbatasan dan Saran Pengembangan}
+
+\begin{enumerate}
+  \item \textbf{Keterbatasan Saat Ini:}
+  \begin{itemize}
+    \item Akurasi GPS di koridor lorong semi-terbuka dengan kanopi padat dapat mengalami pantulan sinyal (\textit{multipath}), sehingga radius pemicu tidak dapat diperkecil di bawah 10 m dan bergantung pada filter akurasi \textgreater{}30 m.
+    \item Data jam buka tenant dan ketersediaan stok/antrean bersifat statis dalam dataset lokal sehingga belum mencerminkan perubahan mendadak di lapangan (diatasi sementara lewat fitur \textit{Lewati Tenant}).
+    \item Aplikasi baru tersedia untuk platform Android dan mencakup wilayah \textit{pilot project} Sudirman Street Food, serta belum seluruh tenant memiliki foto gerai masing-masing (misalnya P25 dan P28).
+  \end{itemize}
+  \item \textbf{Saran Pengembangan:}
+  \begin{itemize}
+    \item Mengintegrasikan \textit{Bluetooth Low Energy (BLE) Beacon} pada tiap gerai apabila diperlukan pemicu jarak dekat (\textless{}3 m) yang lebih presisi di lorong berkanopi tebal.
+    \item Menyediakan portal pengelola tenant untuk memperbarui status buka/tutup dan stok menu harian secara ringan tanpa mengubah arsitektur privasi lokasi pengguna.
+    \item Memperluas cakupan kawasan kuliner lain di Kota Bandung serta merilis build untuk platform iOS.
+  \end{itemize}
+\end{enumerate}
+
+\section{Ringkasan Video Product Showcase dan Daftar Luaran Akhir}
+
+\textbf{Tautan YouTube Video Product Showcase:} \textit{[Isi tautan https://youtu.be/...]}
+
+\textbf{Kepatuhan Teknis Video:} \(\square\) Durasi maksimal 3 menit \quad \(\square\) Format 16:9 (min. 1080p) \quad \(\square\) Audio jelas dan bebas pelanggaran hak cipta \quad \(\square\) Menampilkan aplikasi berjalan nyata
+
+\begin{longtable}{|C{0.14}|L{0.20}|L{0.66}|}
+\caption{Struktur Alur Video Product Showcase}
+\label{tab:video-showcase}\\
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{Durasi} & \cellcolor[HTML]{D9EAF7}\textbf{Segmen Video} & \cellcolor[HTML]{D9EAF7}\textbf{Ringkasan Adegan dan Pesan Utama} \\ \hline
+\endfirsthead
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{Durasi} & \cellcolor[HTML]{D9EAF7}\textbf{Segmen Video} & \cellcolor[HTML]{D9EAF7}\textbf{Ringkasan Adegan dan Pesan Utama} \\ \hline
+\endhead
+0:00--0:20 & The Problem & Visual keramaian lorong Sudirman Street Food Bandung dan kendala pengunjung saat mencari menu, harga, status halal, serta arah tenant secara manual. \\ \hline
+0:20--0:40 & The Solution & Perkenalan aplikasi \textbf{ManganYuk!} sebagai pemandu eksplorasi kuliner berbasis lokasi dengan arsitektur \textit{offline-first} dan ramah privasi. \\ \hline
+0:40--2:20 & Product Experience & Demonstrasi nyata di perangkat Android: onboarding privasi, Mode Jelajah, \textit{entry}/\textit{proximity trigger}, putar narasi audio dari \textit{lock screen}, pencarian ``batagr'', navigasi rute OSRM + kompas, \textit{Smart Culinary Trail Planner}, dan Paspor Kuliner. \\ \hline
+2:20--2:45 & Digital Value & Perbandingan singkat pengalaman eksplorasi yang lebih hemat waktu, terarah sesuai budget, dan kaya cerita budaya lokal. \\ \hline
+2:45--3:00 & Closing & Tampilan nama aplikasi \textbf{ManganYuk!}, anggota Kelompok 06, mata kuliah II4011 Transformasi Digital, dan identitas STEI ITB. \\ \hline
+\end{longtable}
+
+\begin{longtable}{|C{0.08}|L{0.33}|L{0.15}|L{0.44}|}
+\caption{Daftar Periksa Luaran Akhir (Minggu ke-15)}
+\label{tab:luaran-akhir}\\
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{No.} & \cellcolor[HTML]{D9EAF7}\textbf{Luaran Wajib} & \cellcolor[HTML]{D9EAF7}\textbf{Status} & \cellcolor[HTML]{D9EAF7}\textbf{Tautan atau Lokasi Bukti} \\ \hline
+\endfirsthead
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{No.} & \cellcolor[HTML]{D9EAF7}\textbf{Luaran Wajib} & \cellcolor[HTML]{D9EAF7}\textbf{Status} & \cellcolor[HTML]{D9EAF7}\textbf{Tautan atau Lokasi Bukti} \\ \hline
+\endhead
+1 & Aplikasi final yang dapat digunakan dan diuji (\texttt{.apk}, URL, atau QR Code) & \(\square\) Lengkap & Tautan APK dan QR Code pada Tabel 0.1 di Ringkasan Eksekutif \\ \hline
+2 & Dokumentasi singkat aplikasi dan petunjuk penggunaan & \(\boxtimes\) Lengkap & Tercakup pada Subbab 4.4 laporan ini serta \texttt{README.md} \\ \hline
+3 & Bukti \textit{field testing}, \textit{usability testing}, dan ringkasan perbaikan & \(\square\) Lengkap & Tercakup pada Bab 5, Lampiran B--D, dan \texttt{docs/testing/} \\ \hline
+4 & Tautan Video Product Showcase di YouTube (maksimal 3 menit) & \(\square\) Lengkap & \textit{[Isi tautan https://youtu.be/...]} \\ \hline
+5 & AI and Tools Disclosure serta Development Log & \(\boxtimes\) Lengkap & Tercakup pada Subbab 3.5, Bab 4, dan Lampiran E \\ \hline
+\end{longtable}

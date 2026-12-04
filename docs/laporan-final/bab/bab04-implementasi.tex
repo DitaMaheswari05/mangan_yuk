@@ -1,0 +1,200 @@
+% Bab 4: Implementasi Pengembangan
+\chapter{Implementasi Pengembangan}
+\label{bab:implementasi}
+
+\section{Pembagian Peran dan Tanggung Jawab Tim}
+
+Pengembangan aplikasi \textbf{ManganYuk!} dilaksanakan oleh lima anggota Kelompok 06 (Copyright PPL) selama lima sprint dengan pembagian peran utama dan tanggung jawab modul sebagaimana dirangkum pada Tabel~\ref{tab:pembagian-peran}.
+
+\begin{longtable}{|C{0.06}|L{0.20}|C{0.12}|L{0.19}|L{0.33}|C{0.10}|}
+\caption{Pembagian Peran dan Tanggung Jawab Tim Pengembangan}
+\label{tab:pembagian-peran}\\
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{No.} & \cellcolor[HTML]{D9EAF7}\textbf{Nama Anggota} & \cellcolor[HTML]{D9EAF7}\textbf{NIM} & \cellcolor[HTML]{D9EAF7}\textbf{Peran Utama} & \cellcolor[HTML]{D9EAF7}\textbf{Modul dan Fitur Tanggung Jawab} & \cellcolor[HTML]{D9EAF7}\textbf{Fokus Sprint} \\ \hline
+\endfirsthead
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{No.} & \cellcolor[HTML]{D9EAF7}\textbf{Nama Anggota} & \cellcolor[HTML]{D9EAF7}\textbf{NIM} & \cellcolor[HTML]{D9EAF7}\textbf{Peran Utama} & \cellcolor[HTML]{D9EAF7}\textbf{Modul dan Fitur Tanggung Jawab} & \cellcolor[HTML]{D9EAF7}\textbf{Fokus Sprint} \\ \hline
+\endhead
+1 & Raka Adhitya Nugraha & 18223013 & Project Manager \& Scrum Master & Koordinasi sprint, manajemen risiko, kepatuhan PRD, pengujian lapangan, dan finalisasi dokumentasi & S1--S5 \\ \hline
+2 & Dita Maheswari & 13523125 & Back End, DB, Geofence \& Location Tracking & Modul lokasi (\texttt{F01}), \textit{foreground service} Mode Jelajah (\texttt{F02}), \textit{haversine}/\textit{hysteresis}/\textit{cooldown}, notifikasi interaktif (\texttt{F04}), audit privasi (\texttt{F09}), serta backend Supabase & S1--S5 \\ \hline
+3 & Theresia Ivana M. S & 18223126 & Back End, DB \& Logic Engine & Kurasi skema data 31 POI, \textit{dwell}/\textit{exit event}, pencarian Fuse.js (\texttt{F05}), rekomendasi kontekstual (\texttt{F07}), \textit{Smart Culinary Trail Planner} (\texttt{F08}), dan optimasi performa & S1--S5 \\ \hline
+4 & Samantha Laqueenna Ginting & 13523138 & Front End \& UI Implementation & Setup Expo Router, integrasi peta MapLibre \& rute OSRM (\texttt{F06}), kartu POI (\texttt{F03}), UI filter, Paspor Kuliner (\texttt{F10}), akun lokal (\texttt{F11}), dan preferensi halal (\texttt{F12}) & S1--S5 \\ \hline
+5 & Anggita Najmi Layali & 18223122 & UI/UX Designer, Multimodal Content & Wireframe, token desain, aset ilustrasi, kurasi 31 tenant, naskah \& audio narasi TTS, serta fasilitasi usability/UAT & S1--S5 \\ \hline
+\end{longtable}
+
+\section{Product Backlog dan Pemetaan Sprint}
+
+Seluruh kebutuhan fungsional F01--F12 dipecah menjadi 19 \textit{Product Backlog Item} (PB01--PB19) yang terukur, lengkap dengan kriteria selesai (\textit{Definition of Done}), penanggung jawab, target sprint, serta status penyelesaian akhir pada Tabel~\ref{tab:product-backlog}.
+
+\begin{landscapepage}
+\begin{longtable}{|L{0.07}|L{0.25}|L{0.12}|L{0.08}|L{0.24}|L{0.10}|C{0.07}|C{0.07}|}
+\caption{Product Backlog, Penanggung Jawab, dan Status Penyelesaian}
+\label{tab:product-backlog}\\
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{ID} & \cellcolor[HTML]{D9EAF7}\textbf{Product Backlog Item (PBI)} & \cellcolor[HTML]{D9EAF7}\textbf{Kebutuhan} & \cellcolor[HTML]{D9EAF7}\textbf{Prioritas} & \cellcolor[HTML]{D9EAF7}\textbf{Kriteria Selesai (DoD)} & \cellcolor[HTML]{D9EAF7}\textbf{PIC} & \cellcolor[HTML]{D9EAF7}\textbf{Sprint} & \cellcolor[HTML]{D9EAF7}\textbf{Status} \\ \hline
+\endfirsthead
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{ID} & \cellcolor[HTML]{D9EAF7}\textbf{Product Backlog Item (PBI)} & \cellcolor[HTML]{D9EAF7}\textbf{Kebutuhan} & \cellcolor[HTML]{D9EAF7}\textbf{Prioritas} & \cellcolor[HTML]{D9EAF7}\textbf{Kriteria Selesai (DoD)} & \cellcolor[HTML]{D9EAF7}\textbf{PIC} & \cellcolor[HTML]{D9EAF7}\textbf{Sprint} & \cellcolor[HTML]{D9EAF7}\textbf{Status} \\ \hline
+\endhead
+PB01 & Menyiapkan proyek aplikasi dan struktur navigasi halaman & - & Must & Aplikasi terpasang dan terbuka tanpa crash & Samantha & S1 & Done \\ \hline
+PB02 & Login/registrasi lokal, onboarding, privasi lokasi, dan izin & F09, F01, F11 & Must & Penjelasan tampil sebelum dialog izin; fallback tanpa lokasi berjalan & Samantha, Anggita & S1 & Done \\ \hline
+PB03 & Pembacaan lokasi pengguna di peta dan status kawasan & F01 & Must & Posisi tampil \(\le\)10 dtk, update tiap \(\ge\)5 m, status area akurat & Dita, Samantha & S1 & Done \\ \hline
+PB04 & Menyusun dataset terstruktur 31 POI tenant kuliner & F01, F02, F03 & Must & Data 31 POI terbaca aplikasi dan tampil di peta & Theresia, Anggita & S1 & Done \\ \hline
+PB05 & Mode Jelajah dengan pelacakan lokasi di background & F02, F09 & Must & Notifikasi permanen muncul; pelacakan berhenti saat dimatikan & Dita & S2 & Done \\ \hline
+PB06 & Geofence \textit{entry} (100 m) dan \textit{proximity} (10 m) anti-pemicu palsu & F02 & Must & Entry \(\le\)15 dtk; proximity \(\le\)10 dtk; akurasi \textgreater{}30 m diabaikan; cooldown 30 mnt & Dita, Samantha & S2 & Done \\ \hline
+PB07 & \textit{Dwell event} (\(\ge\)3 mnt) dan \textit{exit event} (\textit{hysteresis}) & F02 & Must & Kunjungan tercatat \(\ge\)3 mnt; lewat singkat tidak tercatat & Theresia & S2 & Done \\ \hline
+PB08 & Kartu POI multimodal (foto, menu, harga, audio, transkrip) offline & F03 & Must & 31/31 POI lengkap; terbuka \(\le\)2 dtk; audio berjalan offline & Samantha, Theresia & S2 & Done \\ \hline
+PB09 & Interaksi \textit{eyes-free}: prompt suara, getar, lock screen, Mode Jalan & F04 & Must & Narasi diputar dari lock screen; Mode Jalan \(\le\)3 dtk & Dita, Theresia & S3 & Done \\ \hline
+PB10 & Pencarian toleran \textit{typo} (Fuse.js) dan multi-filter & F05 & Must & Hasil \(\le\)1 dtk offline; ``batagr'' menampilkan batagor & Theresia, Samantha & S3 & Done \\ \hline
+PB11 & Navigasi dalam aplikasi (MapLibre, rute OSRM, kompas, audio) & F06, F04 & Must & Deviasi kompas \(\le\)30\textdegree{}; tiba \(\le\)10 m; fallback garis lurus offline & Samantha, Dita & S3 & Done \\ \hline
+PB12 & Integrasi alur eksplorasi utama untuk Major Progress Review & F01--F06 & Must & Satu siklus kunjungan POI didemokan end-to-end & Semua & S3 & Done \\ \hline
+PB13 & Rekomendasi kontekstual berbasis aturan (\textit{rule-based scoring}) & F07 & Must & Muncul \(\le\)1 dtk saat exit; 3 pilihan + alasan; deterministik & Theresia & S4 & Done \\ \hline
+PB14 & Smart Culinary Trail Planner (algoritma \textit{Nearest Neighbor}) & F08 & Must & Itinerary sesuai durasi \& budget; rute tidak bolak-balik & Theresia, Samantha & S4 & Done \\ \hline
+PB15 & Progres trail, pengingat sisa waktu, dan Lewati Tenant & F08, F02 & Must & Selesai otomatis lewat dwell; susun ulang trail berjalan & Dita, Theresia & S4 & Done \\ \hline
+PB16 & Paspor Kuliner dan ulasan tenant (stempel, trail tematik, badge) & F10 & Could & Stempel tidak duplikat; sync backend + fallback AsyncStorage & Samantha, Anggita & S4 & Done \\ \hline
+PB19 & Preferensi ``Hanya tenant halal'' pada seluruh fitur eksplorasi & F12 & Could & Saat aktif, tenant non-halal tidak muncul dan tidak memicu trigger & Samantha, Dita & S4 & Done \\ \hline
+PB17 & Pengujian acceptance criteria (uji lapangan, usability, audit log) & F01--F12 & Must & Alpha 51/51 TC lolos; audit jaringan F09 bersih & Semua & S5 & Done \\ \hline
+PB18 & Perbaikan defect, retest, dan stabilisasi build APK final & - & Must & Defect prioritas tinggi tertutup; build APK berjalan stabil & Dita, Samantha & S5 & Done \\ \hline
+\end{longtable}
+\end{landscapepage}
+
+\section{Pelaksanaan Pengembangan Lima Sprint}
+
+\subsection{Sprint 1 (Minggu ke-10): Fondasi Aplikasi dan Location Awareness}
+\textbf{Tujuan Sprint:} Membangun fondasi arsitektur aplikasi mobile Expo TypeScript, menyelesaikan onboarding dan edukasi privasi lokasi, menampilkan posisi GPS pengguna di peta, serta menyusun dataset awal POI Sudirman Street Food.\\
+\textbf{Inkremen Tercapai:} Aplikasi berjalan stabil di perangkat fisik Android; layar login lokal dan onboarding privasi aktif; peta OpenStreetMap menampilkan titik biru pengguna dan status kawasan; serta dataset awal tenant kuliner siap digunakan.
+
+\begin{longtable}{|L{0.14}|L{0.18}|L{0.34}|L{0.34}|}
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{ID Backlog} & \cellcolor[HTML]{D9EAF7}\textbf{PIC} & \cellcolor[HTML]{D9EAF7}\textbf{Luaran Nyata dan Bukti Implementasi} & \cellcolor[HTML]{D9EAF7}\textbf{Kendala dan Solusi} \\ \hline
+\endfirsthead
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{ID Backlog} & \cellcolor[HTML]{D9EAF7}\textbf{PIC} & \cellcolor[HTML]{D9EAF7}\textbf{Luaran Nyata dan Bukti Implementasi} & \cellcolor[HTML]{D9EAF7}\textbf{Kendala dan Solusi} \\ \hline
+\endhead
+PB01, PB02 & Samantha, Anggita & Struktur monorepo Expo Router, halaman login/registrasi lokal, onboarding privasi (F09), serta fallback tanpa lokasi. & Penyesuaian izin lokasi Android terbaru diselesaikan dengan alur penjelasan eksplisit sebelum dialog sistem. \\ \hline
+PB03, PB04 & Dita, Theresia & Pembacaan GPS \texttt{watchPositionAsync}, indikator status kawasan, serta kompilasi JSON dataset POI awal. & Emulator mengalami lag saat render tile peta; pengujian dipindahkan ke perangkat fisik Android. \\ \hline
+\end{longtable}
+
+\subsection{Sprint 2 (Minggu ke-11): Data POI, Logika Lokasi, dan Location-Based Trigger}
+\textbf{Tujuan Sprint:} Mengimplementasikan pelacakan lokasi \textit{background} (Mode Jelajah), mekanisme geofence (\textit{entry}, \textit{proximity}, \textit{dwell}, \textit{exit}), dan kartu POI multimodal \textit{offline}.\\
+\textbf{Inkremen Tercapai:} Mode Jelajah berjalan di \textit{foreground service} Android dengan notifikasi persisten; \textit{entry} dan \textit{proximity trigger} memunculkan kartu POI otomatis beserta pemutar audio narasi \textit{offline} dan transkrip.
+
+\begin{longtable}{|L{0.14}|L{0.18}|L{0.34}|L{0.34}|}
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{ID Backlog} & \cellcolor[HTML]{D9EAF7}\textbf{PIC} & \cellcolor[HTML]{D9EAF7}\textbf{Luaran Nyata dan Bukti Implementasi} & \cellcolor[HTML]{D9EAF7}\textbf{Kendala dan Solusi} \\ \hline
+\endfirsthead
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{ID Backlog} & \cellcolor[HTML]{D9EAF7}\textbf{PIC} & \cellcolor[HTML]{D9EAF7}\textbf{Luaran Nyata dan Bukti Implementasi} & \cellcolor[HTML]{D9EAF7}\textbf{Kendala dan Solusi} \\ \hline
+\endhead
+PB05, PB06 & Dita, Samantha & \textit{Foreground service} \texttt{expo-task-manager}, kalkulator \textit{Haversine}, filter akurasi \textgreater{}30 m, dan \textit{cooldown} 30 menit. & Uji awal di lorong menunjukkan radius 5 m kurang stabil; radius diperluas menjadi 10 m (Change Log v1.1). \\ \hline
+PB07, PB08 & Theresia, Samantha & Pencatatan kunjungan otomatis (\textit{dwell} \(\ge\)3 mnt), \textit{exit hysteresis} 10 m, kartu POI multimodal, dan pemutar \texttt{expo-audio}. & Mengurangi \textit{logging} berlebihan di dalam loop pelacakan agar \textit{frame rate} tetap lancar. \\ \hline
+\end{longtable}
+
+\subsection{Sprint 3 (Minggu ke-12): Integrasi Inti Eksplorasi dan Major Progress Review}
+\textbf{Tujuan Sprint:} Mengimplementasikan interaksi \textit{eyes-free}, pencarian toleran \textit{typo}, navigasi kompas, dan mengintegrasikan alur inti untuk \textit{Major Progress Review}.\\
+\textbf{Inkremen Tercapai:} Satu siklus lengkap eksplorasi (lokasi \(\rightarrow\) \textit{trigger} \(\rightarrow\) audio \textit{lock screen} \(\rightarrow\) pencarian ``batagr'' \(\rightarrow\) navigasi kompas hingga tiba \(\le\)10 m) berhasil didemonstrasikan secara \textit{end-to-end}.
+
+\begin{longtable}{|L{0.14}|L{0.18}|L{0.34}|L{0.34}|}
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{ID Backlog} & \cellcolor[HTML]{D9EAF7}\textbf{PIC} & \cellcolor[HTML]{D9EAF7}\textbf{Luaran Nyata dan Bukti Implementasi} & \cellcolor[HTML]{D9EAF7}\textbf{Kendala dan Solusi} \\ \hline
+\endfirsthead
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{ID Backlog} & \cellcolor[HTML]{D9EAF7}\textbf{PIC} & \cellcolor[HTML]{D9EAF7}\textbf{Luaran Nyata dan Bukti Implementasi} & \cellcolor[HTML]{D9EAF7}\textbf{Kendala dan Solusi} \\ \hline
+\endhead
+PB09, PB10 & Dita, Theresia & Notifikasi interaktif \textit{Dengar}/\textit{Lewati} di \textit{lock screen}, Mode Jalan, serta pencarian Fuse.js toleran \textit{typo} (\textless{}0,2 dtk). & Penyesuaian konfigurasi notifikasi Android melalui \texttt{app.json} Expo Config Plugin. \\ \hline
+PB11, PB12 & Samantha, Raka, Semua & Navigasi peta, jarak meter, panah kompas, pengumuman tiba \(\le\)10 m, serta integrasi penuh untuk demo W12. & Terjadi \textit{drift} kompas pada salah satu perangkat; ditambahkan panduan jarak teks sebagai pelengkap. \\ \hline
+\end{longtable}
+
+\begin{longtable}{|L{0.28}|L{0.72}|}
+\caption{Ringkasan Major Progress Review (Minggu ke-12)}
+\label{tab:mpr-w12}\\
+\hline
+\multicolumn{2}{|c|}{\cellcolor[HTML]{D9EAF7}\textbf{Ringkasan Evaluasi Minggu ke-12}} \\ \hline
+\endfirsthead
+\hline
+\multicolumn{2}{|c|}{\cellcolor[HTML]{D9EAF7}\textbf{Ringkasan Evaluasi Minggu ke-12}} \\ \hline
+\endhead
+\textbf{Status Kemajuan Minggu ke-12} & \mbox{\(\boxtimes\) Green (fungsi inti berjalan)}\newline \mbox{\(\square\) Yellow (berjalan sebagian)}\newline \mbox{\(\square\) Red (belum berhasil)} \\ \hline
+\textbf{Sprint Goal} & Alur inti eksplorasi dengan \textit{Location Trigger} nyata dapat didemonstrasikan secara \textit{end-to-end}. \\ \hline
+\textbf{Planned Backlog} & PB09, PB10, PB11, PB12 \\ \hline
+\textbf{Completed Backlog} & PB09, PB10, PB11, PB12 (seluruhnya selesai) \\ \hline
+\textbf{Not Done} & Tidak ada \\ \hline
+\textbf{Evidence dan Live Demo} & Demo langsung pembacaan lokasi, \textit{entry}/\textit{proximity trigger}, pemutaran audio dari \textit{lock screen}, pencarian ``batagr'', dan navigasi kompas hingga tiba \(\le\)10 m. \\ \hline
+\textbf{Blocker dan Recovery Plan} & \textit{Drift} sensor kompas pada perangkat tertentu diatasi dengan \textit{fallback} panduan jarak teks dan audio berkala tiap 20 m. \\ \hline
+\end{longtable}
+
+\subsection{Sprint 4 (Minggu ke-13): Penyelesaian Fitur Utama dan Feature Freeze}
+\textbf{Tujuan Sprint:} Menyelesaikan rekomendasi kontekstual, \textit{Smart Culinary Trail Planner}, Paspor Kuliner, preferensi halal, perluasan dataset menjadi 31 POI, serta mencapai \textit{Feature Freeze}.\\
+\textbf{Inkremen Tercapai:} Seluruh fitur F01--F12 selesai diimplementasikan dan dikunci pada tahap \textit{Feature Freeze} di akhir Minggu ke-13.
+
+\begin{longtable}{|L{0.14}|L{0.18}|L{0.34}|L{0.34}|}
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{ID Backlog} & \cellcolor[HTML]{D9EAF7}\textbf{PIC} & \cellcolor[HTML]{D9EAF7}\textbf{Luaran Nyata dan Bukti Implementasi} & \cellcolor[HTML]{D9EAF7}\textbf{Kendala dan Solusi} \\ \hline
+\endfirsthead
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{ID Backlog} & \cellcolor[HTML]{D9EAF7}\textbf{PIC} & \cellcolor[HTML]{D9EAF7}\textbf{Luaran Nyata dan Bukti Implementasi} & \cellcolor[HTML]{D9EAF7}\textbf{Kendala dan Solusi} \\ \hline
+\endhead
+PB13, PB14, PB15 & Theresia, Dita, Samantha & \textit{Rule-based recommendation} saat \textit{exit}, algoritma \textit{Nearest Neighbor} pada Trail Planner, pengingat sisa waktu, dan \textit{Lewati Tenant}. & Jam buka tenant tidak selalu seragam di lapangan; trail tidak lagi memfilter jam buka secara ketat dan menyediakan tombol \textit{Lewati Tenant} (v1.10). \\ \hline
+PB16, PB19 & Samantha, Anggita & Paspor Kuliner (2 trail tematik, ulasan, stempel digital, \textit{badge}, sync REST API + \textit{fallback} lokal) dan filter ``Hanya tenant halal'' (F12). & Sebagian tenant menyajikan menu non-halal; ditambahkan atribut status halal dan filter global F12 (v1.11). \\ \hline
+\end{longtable}
+
+\subsection{Sprint 5 (Minggu ke-14): Pengujian Lapangan, Perbaikan Defect, dan Stabilisasi}
+\textbf{Tujuan Sprint:} Menguji seluruh \textit{Acceptance Criteria} melalui pengujian otomatis, \textit{Alpha Testing} di lapangan, perbaikan \textit{defect}, \textit{Beta Testing}, serta menyiapkan build APK final.\\
+\textbf{Inkremen Tercapai:} Seluruh 51 Test Case Alpha Testing lolos 100\%, 302 unit test Jest (32 suite) dan 37 unit test Vitest lolos, defect \texttt{DF-01} ditutup setelah \textit{retest}, dan build APK rilis siap didistribusikan.
+
+\begin{longtable}{|L{0.14}|L{0.18}|L{0.34}|L{0.34}|}
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{ID Backlog} & \cellcolor[HTML]{D9EAF7}\textbf{PIC} & \cellcolor[HTML]{D9EAF7}\textbf{Luaran Nyata dan Bukti Implementasi} & \cellcolor[HTML]{D9EAF7}\textbf{Kendala dan Solusi} \\ \hline
+\endfirsthead
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{ID Backlog} & \cellcolor[HTML]{D9EAF7}\textbf{PIC} & \cellcolor[HTML]{D9EAF7}\textbf{Luaran Nyata dan Bukti Implementasi} & \cellcolor[HTML]{D9EAF7}\textbf{Kendala dan Solusi} \\ \hline
+\endhead
+PB17 & Semua & Pengujian 51 TC Alpha Testing pada perangkat Android (24 Nov 2026) serta unit test Jest (302/302) dan Vitest (37/37). & Ditemukan 3 error \texttt{TS2307} pada \texttt{tsc} (\texttt{DF-01}) karena modul belum terpasang lokal; diselesaikan dengan \texttt{npm ci}. \\ \hline
+PB18 & Dita, Samantha, Semua & Stabilisasi navigasi rute OSRM + \textit{fallback} garis lurus, perbaikan lint/state modal ulasan, dan finalisasi APK rilis. & Penyesuaian lint pada komponen modal ulasan agar tidak memicu render berulang. \\ \hline
+\end{longtable}
+
+\section{Hasil Implementasi Antarmuka dan Panduan Penggunaan}
+
+Realisasi antarmuka produk final dari perancangan layar pada Bab 3 ditampilkan pada Gambar~\ref{fig:screenshot-final}.
+
+\begin{figure}[H]
+\centering
+\fbox{\parbox{0.92\textwidth}{\centering\vspace{1.2cm}
+\textbf{[Lampirkan Tangkapan Layar Antarmuka Produk Final di Sini]}\\[6pt]
+\small Sertakan 4--6 tangkapan layar utama: Peta Eksplorasi (MapLibre), Notifikasi Trigger Lock Screen, Kartu Detail POI \& Audio, Pencarian \& Filter, Navigasi Rute OSRM \& Kompas, serta Smart Culinary Trail Planner / Paspor Kuliner.
+\vspace{1.2cm}}}
+\caption{Tangkapan Layar Antarmuka Produk Final}
+\label{fig:screenshot-final}
+\end{figure}
+
+\subsection{Panduan Singkat Instalasi dan Penggunaan Aplikasi}
+\begin{enumerate}
+  \item \textbf{Instalasi Aplikasi:} Unduh berkas \texttt{ManganYuk-v1.0-release.apk} melalui tautan atau QR Code pada Tabel 0.1 di Ringkasan Eksekutif, lalu pasang pada perangkat Android (disarankan Android 10 ke atas dengan GPS aktif).
+  \item \textbf{Akun Lokal dan Pengaturan Izin:} Masuk atau daftar akun lokal, lalu ikuti \textit{onboarding} dan berikan izin akses lokasi presisi (\textit{Precise Location}) serta notifikasi agar \textit{Location Trigger} dan audio \textit{eyes-free} berjalan optimal. Atur preferensi rasa serta opsi ``Hanya tenant halal'' sesuai kebutuhan.
+  \item \textbf{Mode Explore dan Location Trigger:} Tekan tombol \textbf{Mode Jelajah} di Beranda dan berjalanlah di kawasan Sudirman Street Food. Saat memasuki radius 100 m kawasan atau 10 m dari tenant, notifikasi interaktif akan muncul otomatis.
+  \item \textbf{Mode Discover dan Audio:} Ketuk tombol \textbf{Dengar} pada notifikasi atau buka kartu POI untuk melihat foto, menu, harga, status halal, transkrip, serta memutar narasi audio budaya secara \textit{offline}.
+  \item \textbf{Mode Search, Navigate, dan Trail:} Gunakan tab Pencarian untuk mencari tenant/menu beserta filter harga atau rasa, tekan \textbf{Jadikan Tujuan} untuk mengikuti rute OSRM dan panah kompas, atau gunakan \textbf{Rencanakan Trail} untuk menyusun rute kuliner otomatis sesuai durasi dan \textit{budget}.
+\end{enumerate}
+
+\section{Riwayat Perubahan (Change Log)}
+
+Seluruh perubahan kebutuhan dan parameter teknis setelah penetapan baseline Minggu ke-9 hingga Minggu ke-14 dicatat pada Tabel~\ref{tab:change-log}.
+
+\begin{longtable}{|C{0.09}|C{0.11}|L{0.15}|L{0.25}|L{0.24}|L{0.16}|}
+\caption{Riwayat Perubahan Baseline (Change Log)}
+\label{tab:change-log}\\
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{Versi} & \cellcolor[HTML]{D9EAF7}\textbf{Waktu} & \cellcolor[HTML]{D9EAF7}\textbf{Kebutuhan / Backlog} & \cellcolor[HTML]{D9EAF7}\textbf{Perubahan yang Dilakukan} & \cellcolor[HTML]{D9EAF7}\textbf{Alasan Perubahan} & \cellcolor[HTML]{D9EAF7}\textbf{Persetujuan} \\ \hline
+\endfirsthead
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{Versi} & \cellcolor[HTML]{D9EAF7}\textbf{Waktu} & \cellcolor[HTML]{D9EAF7}\textbf{Kebutuhan / Backlog} & \cellcolor[HTML]{D9EAF7}\textbf{Perubahan yang Dilakukan} & \cellcolor[HTML]{D9EAF7}\textbf{Alasan Perubahan} & \cellcolor[HTML]{D9EAF7}\textbf{Persetujuan} \\ \hline
+\endhead
+1.0 & Minggu 9 & Initial Baseline & Penetapan baseline PRD awal (F01--F08) & Acuan awal sebelum pengembangan & Disetujui PMO \\ \hline
+1.1 & Minggu 11 & F02 / PB05 & Radius trigger diubah dari 5 m menjadi 10 m & Sinyal GPS di lorong kurang stabil pada radius 5 m & Disetujui PMO \\ \hline
+1.2 & Minggu 14 & F03, F06 / PB04, PB08 & Dataset diperluas dari 10 menjadi 31 POI & Kurasi lapangan mencakup seluruh tenant aktif & Tim \& Evaluasi \\ \hline
+1.3 & Minggu 14 & F06, F09 / PB11, PB17 & Navigasi memakai rute OSRM (\textit{fallback} garis lurus) & Garis lurus membingungkan di lorong kawasan & Tim \\ \hline
+1.4--1.5 & Minggu 14 & F10, F11 / PB02, PB16 & Penambahan akun pengguna lokal (F11) dan pembaruan mekanisme paspor & Personalisasi preferensi dan profil pengguna & Tim \\ \hline
+1.6--1.7 & Minggu 14 & F06, Bab 3 & Peta beralih ke MapLibre; tombol eksternal Google Maps dihapus & Navigasi utuh di dalam aplikasi tanpa bergantung layanan Google & Tim \\ \hline
+1.8--1.9 & Minggu 14 & F09, F10 / PB16, PB17 & Stempel paspor lewat ulasan tenant dan sinkronisasi REST API backend + \textit{fallback} lokal & Data ulasan dan menu populer perlu dibagikan antarpengguna tanpa mengirim koordinat & Tim \\ \hline
+1.10--1.12 & Minggu 14 & F07, F08, F12 / PB19 & Penambahan preferensi halal (F12); trail tidak membatasi jam buka; hapus faktor antrean & Sebagian tenant non-halal dan data jam buka/antrean tidak tersedia \textit{real-time} & Tim \\ \hline
+\end{longtable}

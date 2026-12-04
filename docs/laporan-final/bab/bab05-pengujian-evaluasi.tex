@@ -1,0 +1,316 @@
+% Bab 5: Pengujian dan Evaluasi Produk
+\chapter{Pengujian dan Evaluasi Produk}
+\label{bab:pengujian-evaluasi}
+
+\section{Informasi, Metodologi, dan Lingkungan Pengujian}
+
+Pengujian dilaksanakan pada Sprint 5 (Minggu ke-14) terhadap aplikasi \textbf{ManganYuk!} di kawasan Sudirman Street Day and Night Market, Bandung, serta melalui pengujian otomatis (Jest pada \textit{frontend} dan Vitest pada \textit{backend}). Tabel~\ref{tab:info-pengujian} hingga Tabel~\ref{tab:tim-penguji} merangkum ruang lingkup, metodologi, lingkungan, dan tim penguji.
+
+\begin{longtable}{|L{0.30}|L{0.70}|}
+\caption{Informasi Umum dan Ruang Lingkup Pengujian}
+\label{tab:info-pengujian}\\
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{Aspek Pengujian} & \cellcolor[HTML]{D9EAF7}\textbf{Keterangan} \\ \hline
+\endfirsthead
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{Aspek Pengujian} & \cellcolor[HTML]{D9EAF7}\textbf{Keterangan} \\ \hline
+\endhead
+Nama Produk dan Versi Build & ManganYuk!, versi final v1.0.0 (\texttt{ManganYuk-v1.0-release.apk}) \\ \hline
+Kebutuhan dalam Lingkup & Kebutuhan utama F01--F08 serta kebutuhan tambahan F09--F12 \\ \hline
+Di Luar Lingkup Pengujian & Pemesanan makanan daring \& pembayaran digital (NG01), rekomendasi/chatbot berbasis LLM (NG02), pembaruan stok/antrean \textit{real-time} (NG03), kawasan kuliner selain Sudirman Street Food (NG04), reservasi meja (NG05), serta platform iOS. \\ \hline
+Periode Pengujian & Sprint 5 (Minggu ke-14), 18--25 November 2026 (Alpha Testing Android: 24 Nov 2026; Unit/Static Test: 25 Nov 2026; Beta Testing: \textit{[isi tanggal pelaksanaan UAT]}) \\ \hline
+Lokasi Pengujian Lapangan & Sudirman Street Day and Night Market, Jl. Jend. Sudirman No. 107, Bandung \\ \hline
+\end{longtable}
+
+\begin{longtable}{|L{0.17}|L{0.17}|L{0.26}|L{0.20}|L{0.20}|}
+\caption{Ringkasan Metodologi Pengujian}
+\label{tab:metode-pengujian}\\
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{Jenis Pengujian} & \cellcolor[HTML]{D9EAF7}\textbf{Pelaksana} & \cellcolor[HTML]{D9EAF7}\textbf{Tujuan} & \cellcolor[HTML]{D9EAF7}\textbf{Teknik} & \cellcolor[HTML]{D9EAF7}\textbf{Luaran Utama} \\ \hline
+\endfirsthead
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{Jenis Pengujian} & \cellcolor[HTML]{D9EAF7}\textbf{Pelaksana} & \cellcolor[HTML]{D9EAF7}\textbf{Tujuan} & \cellcolor[HTML]{D9EAF7}\textbf{Teknik} & \cellcolor[HTML]{D9EAF7}\textbf{Luaran Utama} \\ \hline
+\endhead
+Alpha Testing & Tim pengembang & Memastikan setiap fungsi sesuai \textit{Acceptance Criteria} PRD F01--F12 & \textit{Black box} berbasis 51 \textit{test case} + unit/static test & Tabel hasil test case dan daftar defect \\ \hline
+Retest dan Regression & Tim pengembang & Memastikan perbaikan defect berhasil tanpa merusak fitur lain & Eksekusi ulang test case dan \textit{typecheck}/\textit{lint} & Status verifikasi retest \\ \hline
+Beta Testing (UAT) & Calon pengguna (target user) & Mengukur kemudahan penggunaan dan tingkat penerimaan produk & Tugas penggunaan (\texttt{T1--T5}) dan kuesioner skala Likert 1--5 & Tingkat keberhasilan tugas dan Indeks Penerimaan \\ \hline
+\end{longtable}
+
+\begin{longtable}{|L{0.28}|L{0.72}|}
+\caption{Lingkungan Pengujian Lapangan}
+\label{tab:lingkungan-pengujian}\\
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{Komponen Lingkungan} & \cellcolor[HTML]{D9EAF7}\textbf{Spesifikasi} \\ \hline
+\endfirsthead
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{Komponen Lingkungan} & \cellcolor[HTML]{D9EAF7}\textbf{Spesifikasi} \\ \hline
+\endhead
+Perangkat Uji & Perangkat fisik Android milik anggota tim pengembang dengan GPS aktif (serta Node.js + Jest/Vitest untuk uji otomatis) \\ \hline
+Backend dan Sumber Data & Dataset lokal \texttt{pois.json} (31 POI dibundel di APK), tile peta OpenStreetMap (MapLibre), layanan rute jalan kaki OSRM publik, serta backend Supabase untuk Paspor Kuliner dan ulasan (F10) \\ \hline
+Teknologi Pemicu Lokasi & GPS Geofencing (\textit{foreground service} \texttt{expo-task-manager}, akurasi tinggi, filter \textgreater{}30 m) \\ \hline
+Kondisi Lapangan & Area koridor Sudirman Street Day and Night Market (semi-terbuka), pukul 10.00 WIB / jam operasional tenant dengan sinyal GPS aktif \\ \hline
+\end{longtable}
+
+\begin{longtable}{|C{0.07}|L{0.28}|C{0.15}|L{0.50}|}
+\caption{Pembagian Peran Tim Penguji}
+\label{tab:tim-penguji}\\
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{No.} & \cellcolor[HTML]{D9EAF7}\textbf{Nama Anggota} & \cellcolor[HTML]{D9EAF7}\textbf{NIM} & \cellcolor[HTML]{D9EAF7}\textbf{Peran dalam Pengujian} \\ \hline
+\endfirsthead
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{No.} & \cellcolor[HTML]{D9EAF7}\textbf{Nama Anggota} & \cellcolor[HTML]{D9EAF7}\textbf{NIM} & \cellcolor[HTML]{D9EAF7}\textbf{Peran dalam Pengujian} \\ \hline
+\endhead
+1 & Dita Maheswari & 13523125 & Penguji Alpha (F01--F02, audit jaringan F09) dan perbaikan defect geofence \\ \hline
+2 & Samantha Laqueenna Ginting & 13523138 & Penguji Alpha (F06, F10--F12) dan perbaikan defect \textit{frontend}/\textit{typecheck} \\ \hline
+3 & Anggita Najmi Layali & 18223122 & Penguji Alpha (F03--F04, konten 31 POI) serta fasilitator Beta Testing (UAT) \\ \hline
+4 & Theresia Ivana M. S & 18223126 & Penguji Alpha (F05, F07--F08) dan verifikasi unit test logika \\ \hline
+5 & Raka Adhitya Nugraha & 18223013 & Koordinator Alpha \& Beta Testing, rekapitulasi hasil, dan dokumentasi bukti \\ \hline
+\end{longtable}
+
+\section{Pemetaan Use Case dan Skenario Pengujian}
+
+Diagram Use Case pada Gambar~\ref{fig:use-case-diagram} memodelkan interaksi antara aktor utama (\textbf{Pengunjung}) serta dua sistem eksternal (\textbf{Layanan Rute OSRM} dan \textbf{Backend Mangan Yuk}) terhadap 15 \textit{use case} (\texttt{UC-01} s.d. \texttt{UC-15}). Keterlacakan dari kebutuhan, \textit{use case}, skenario pengujian (\texttt{SC-01} s.d. \texttt{SC-36}), hingga daftar \textit{test case} disajikan pada Tabel~\ref{tab:traceability}, sedangkan spesifikasi lengkap tiap \textit{use case} dimuat pada Lampiran~B.
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\sffamily\footnotesize,
+  uc/.style={ellipse, draw=black!75, fill=blue!6, thick, minimum width=4.3cm, minimum height=1.05cm, align=center, inner sep=1pt},
+  assoc/.style={-, thick, draw=black!65},
+  rel/.style={-{Stealth[open, length=2.6mm, width=2.2mm]}, dashed, thick, draw=black!60},
+  lbl/.style={font=\sffamily\scriptsize\itshape, fill=gray!4, inner sep=1pt}
+]
+\node[uc] (uc14) at (0, 13.6) {\textbf{UC-14}\\Akun Pengguna Lokal};
+\node[uc] (uc01) at (0, 11.6) {\textbf{UC-01}\\Onboarding \& Izin Lokasi};
+\node[uc] (uc02) at (0, 10.2) {\textbf{UC-02}\\Posisi \& Status Area};
+\node[uc] (uc13) at (0, 8.8)  {\textbf{UC-13}\\Paspor Kuliner \& Ulasan};
+\node[uc] (uc06) at (0, 7.0)  {\textbf{UC-06}\\Kartu POI Multimodal};
+\node[uc] (uc03) at (0, 5.4)  {\textbf{UC-03}\\Mode Jelajah \& Entry Event};
+\node[uc] (uc11) at (0, 3.2)  {\textbf{UC-11}\\Smart Culinary Trail};
+\node[uc] (uc08) at (0, 1.4)  {\textbf{UC-08}\\Cari Tenant \& Tujuan};
+\node[uc] (uc12) at (0, 0.0)  {\textbf{UC-12}\\Matikan Mode Jelajah \& Privasi};
+
+\node[uc] (uc15) at (6.4, 12.6) {\textbf{UC-15}\\Preferensi Halal};
+\node[uc] (uc04) at (6.4, 6.2)  {\textbf{UC-04}\\Kartu POI Proximity (10 m)};
+\node[uc] (uc05) at (6.4, 4.3)  {\textbf{UC-05}\\Catat Kunjungan (Dwell/Exit)};
+\node[uc] (uc09) at (6.4, 2.3)  {\textbf{UC-09}\\Navigasi Dalam Aplikasi};
+
+\node[uc] (uc07) at (12.8, 6.2) {\textbf{UC-07}\\Narasi Eyes-Free};
+\node[uc] (uc10) at (12.8, 4.3) {\textbf{UC-10}\\Rekomendasi Berikutnya};
+
+\begin{scope}[on background layer]
+  \node[draw=black!80, thick, rounded corners=6pt, fill=gray!4,
+        fit=(uc14)(uc12)(uc07)(uc10)(uc15), inner xsep=12pt, inner ysep=14pt,
+        label={[font=\sffamily\bfseries\small, yshift=-15pt]north:Sistem Aplikasi ManganYuk! (Android)}] (sysbox) {};
+\end{scope}
+
+\begin{scope}[shift={(-4.8,6.8)}]
+  \draw[thick] (0,0.45) circle (0.18);
+  \draw[thick] (0,0.27) -- (0,-0.25);
+  \draw[thick] (-0.25,0.10) -- (0.25,0.10);
+  \draw[thick] (0,-0.25) -- (-0.20,-0.62);
+  \draw[thick] (0,-0.25) -- (0.20,-0.62);
+  \node[anchor=east, font=\sffamily\bfseries\footnotesize] at (-0.35,-0.1) {Pengunjung};
+  \coordinate (pengunjung) at (0.35, 0);
+\end{scope}
+
+\node[draw=black!75, thick, fill=orange!10, rounded corners=3pt, minimum width=2.4cm, minimum height=1.0cm, align=center, font=\sffamily\bfseries\footnotesize] (osrm) at (17.6, 2.3) {\guillemotleft system\guillemotright\\Layanan Rute\\OSRM};
+\node[draw=black!75, thick, fill=orange!10, rounded corners=3pt, minimum width=2.4cm, minimum height=1.0cm, align=center, font=\sffamily\bfseries\footnotesize] (backend) at (17.6, 8.8) {\guillemotleft system\guillemotright\\Backend\\Mangan Yuk};
+
+\foreach \u in {uc14,uc01,uc02,uc13,uc06,uc03,uc11,uc08,uc12} {
+  \draw[assoc] (pengunjung) -- (\u.west);
+}
+\draw[assoc] (uc09.east) -- (osrm.west);
+\draw[assoc] (uc13.east) -- (backend.west);
+
+\draw[rel] (uc04.west) -- node[lbl, sloped, above] {\guillemotleft include\guillemotright} (uc06.south east);
+\draw[rel] (uc11.north east) -- node[lbl, sloped, below] {\guillemotleft include\guillemotright} (uc05.south west);
+\draw[rel] (uc11.south east) -- node[lbl, sloped, above] {\guillemotleft include\guillemotright} (uc09.west);
+\draw[rel] (uc08.east) -- node[lbl, sloped, below] {\guillemotleft include\guillemotright} (uc09.south west);
+
+\draw[rel] (uc15.west) -- node[lbl, sloped, above] {\guillemotleft extend\guillemotright} (uc14.east);
+\draw[rel] (uc15.south west) -- node[lbl, sloped, below] {\guillemotleft extend\guillemotright} (uc01.east);
+\draw[rel] (uc13.south) -- node[lbl, right] {\guillemotleft extend\guillemotright} (uc06.north);
+\draw[rel] (uc04.south west) -- node[lbl, sloped, below] {\guillemotleft extend\guillemotright} (uc03.north east);
+\draw[rel] (uc05.west) -- node[lbl, sloped, below] {\guillemotleft extend\guillemotright} (uc03.south east);
+\draw[rel] (uc11.north) -- node[lbl, right] {\guillemotleft extend\guillemotright} (uc03.south);
+\draw[rel] (uc07.west) -- node[lbl, above] {\guillemotleft extend\guillemotright} (uc04.east);
+\draw[rel] (uc10.west) -- node[lbl, above] {\guillemotleft extend\guillemotright} (uc05.east);
+\draw[rel] (uc09.north east) -- node[lbl, sloped, below] {\guillemotleft extend\guillemotright} (uc10.south west);
+\end{tikzpicture}%
+}
+\caption{Diagram Use Case Produk Aplikasi ManganYuk!}
+\label{fig:use-case-diagram}
+\end{figure}
+
+\begin{landscapepage}
+\begin{longtable}{|C{0.07}|L{0.21}|C{0.11}|C{0.10}|L{0.28}|C{0.11}|L{0.12}|}
+\caption{Matriks Keterlacakan Use Case dan Skenario Pengujian (Traceability Matrix)}
+\label{tab:traceability}\\
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{ID UC} & \cellcolor[HTML]{D9EAF7}\textbf{Nama Use Case dan Aktor} & \cellcolor[HTML]{D9EAF7}\textbf{Kebutuhan} & \cellcolor[HTML]{D9EAF7}\textbf{ID SC} & \cellcolor[HTML]{D9EAF7}\textbf{Skenario Pengujian} & \cellcolor[HTML]{D9EAF7}\textbf{Tipe} & \cellcolor[HTML]{D9EAF7}\textbf{Daftar ID TC} \\ \hline
+\endfirsthead
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{ID UC} & \cellcolor[HTML]{D9EAF7}\textbf{Nama Use Case dan Aktor} & \cellcolor[HTML]{D9EAF7}\textbf{Kebutuhan} & \cellcolor[HTML]{D9EAF7}\textbf{ID SC} & \cellcolor[HTML]{D9EAF7}\textbf{Skenario Pengujian} & \cellcolor[HTML]{D9EAF7}\textbf{Tipe} & \cellcolor[HTML]{D9EAF7}\textbf{Daftar ID TC} \\ \hline
+\endhead
+UC-01 & Onboarding \& Izin Lokasi (Pengunjung) & F01, F09 & SC-01, SC-02 & Menjelaskan privasi sebelum dialog izin; menangani penolakan izin lokasi & Positif / Negatif & TC-01-01, TC-02-01 \\ \hline
+UC-02 & Posisi \& Status Area (Pengunjung) & F01 & SC-03 s.d. SC-05 & Menampilkan posisi di peta, memperbarui saat jalan, dan mengubah status kawasan & Positif / Negatif & TC-03-01 s.d. TC-05-01 \\ \hline
+UC-03 & Mode Jelajah \& Entry Event (Pengunjung) & F02 & SC-06, SC-07 & Notifikasi entry radius 100 m di \textit{background}; mengabaikan akurasi \textgreater{}30 m & Positif / Negatif & TC-06-01, TC-07-01 \\ \hline
+UC-04 & Kartu POI Proximity 10 m (Pengunjung) & F02 & SC-08, SC-09 & Masuk radius 10 m memicu kartu POI; tetap di area tidak memicu berulang & Positif / Negatif & TC-08-01, TC-09-01 \\ \hline
+UC-05 & Catat Kunjungan Dwell/Exit (Pengunjung) & F02 & SC-10, SC-11 & Bertahan \(\ge\)3 mnt mencatat kunjungan; lewat \textless{}3 mnt tidak tercatat & Positif / Negatif & TC-10-01, TC-11-01 \\ \hline
+UC-06 & Kartu POI Multimodal (Pengunjung) & F03 & SC-12, SC-13 & Konten 31 POI lengkap, terbuka \(\le\)2 dtk, audio \& transkrip jalan \textit{offline} & Positif / Negatif & TC-12-01 s.d. TC-13-01 \\ \hline
+UC-07 & Narasi Eyes-Free (Pengunjung) & F04 & SC-14, SC-15 & Putar audio dari \textit{lock screen}, Mode Jalan, panduan jarak, dan tombol Lewati & Positif / Negatif & TC-14-01 s.d. TC-15-01 \\ \hline
+UC-08 & Cari Tenant \& Tujuan (Pengunjung) & F05 & SC-16 s.d. SC-19 & Pencarian \textit{offline} toleran \textit{typo} (``batagr''), multi-filter, dan hasil kosong & Positif / Negatif & TC-16-01 s.d. TC-19-01 \\ \hline
+UC-09 & Navigasi Dalam Aplikasi (Pengunjung, OSRM) & F06 & SC-20 s.d. SC-24 & Rute OSRM, panah kompas \(\le\)30\textdegree{}, tiba \(\le\)10 m, fallback garis lurus, tanpa izin & Positif / Negatif & TC-20-01 s.d. TC-24-01 \\ \hline
+UC-10 & Rekomendasi Berikutnya (Pengunjung) & F07 & SC-25 s.d. SC-27 & 3 rekomendasi + alasan \(\le\)1 dtk saat exit, bebas tenant tutup/sudah dikunjungi, deterministik & Positif / Negatif & TC-25-01 s.d. TC-27-01 \\ \hline
+UC-11 & Smart Culinary Trail (Pengunjung) & F08 & SC-28 s.d. SC-30 & Itinerary 60 mnt Rp50rb, progres dwell \& pengingat waktu, dan Lewati Tenant & Positif / Negatif & TC-28-01 s.d. TC-30-01 \\ \hline
+UC-12 & Matikan Mode Jelajah \& Privasi (Pengunjung) & F09 & SC-31 s.d. SC-33 & Berhenti melacak saat dimatikan, tanpa trigger, dan audit log HTTPS bersih & Positif / Negatif & TC-31-01 s.d. TC-33-01 \\ \hline
+UC-13 & Paspor Kuliner \& Ulasan (Pengunjung, Backend) & F10 & SC-34 & Tambah ulasan, stempel tanpa duplikasi, buka \textit{badge}, dan fallback offline & Positif & TC-34-01 s.d. TC-34-03 \\ \hline
+UC-14 & Akun Pengguna Lokal (Pengunjung) & F11 & SC-35 & Login/registrasi lokal, persistensi sesi SecureStore, dan keluar akun & Positif & TC-35-01, TC-35-02 \\ \hline
+UC-15 & Preferensi Halal (Pengunjung) & F12 & SC-36 & Mengaktifkan ``Hanya tenant halal'' dan menyaring seluruh fitur & Positif & TC-36-01, TC-36-02 \\ \hline
+\end{longtable}
+\end{landscapepage}
+
+\section{Hasil Alpha Testing, Pencatatan Defect, dan Retest}
+
+Pengujian Alpha dilakukan pada 24 November 2026 terhadap seluruh \textbf{51 Test Case} pada perangkat fisik Android oleh seluruh anggota Kelompok 6, serta diperkuat oleh pengujian otomatis (Jest: 32/32 suite, 302/302 test lulus; Vitest: 2/2 file, 37/37 test lulus). Tabel~\ref{tab:ringkasan-alpha} merangkum perwakilan hasil Alpha Testing per kelompok fungsional (rincian seluruh 51 TC dimuat pada Lampiran~C), sedangkan Tabel~\ref{tab:defect-retest} mencatat temuan defect statis dan hasil \textit{retest}-nya.
+
+\begin{longtable}{|C{0.11}|L{0.23}|L{0.26}|L{0.26}|L{0.14}|}
+\caption{Ringkasan Hasil Alpha Testing}
+\label{tab:ringkasan-alpha}\\
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{ID TC} & \cellcolor[HTML]{D9EAF7}\textbf{Pengujian dan Skenario} & \cellcolor[HTML]{D9EAF7}\textbf{Hasil yang Diharapkan} & \cellcolor[HTML]{D9EAF7}\textbf{Hasil Aktual} & \cellcolor[HTML]{D9EAF7}\textbf{Status Awal} \\ \hline
+\endfirsthead
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{ID TC} & \cellcolor[HTML]{D9EAF7}\textbf{Pengujian dan Skenario} & \cellcolor[HTML]{D9EAF7}\textbf{Hasil yang Diharapkan} & \cellcolor[HTML]{D9EAF7}\textbf{Hasil Aktual} & \cellcolor[HTML]{D9EAF7}\textbf{Status Awal} \\ \hline
+\endhead
+TC-01-01 s.d. TC-05-01 & Onboarding izin lokasi, tampilan titik biru \& status area (5 TC) & Penjelasan privasi tampil sebelum dialog izin; posisi tampil \(\le\)10 dtk dan update tiap \(\ge\)5 m & Seluruh 5 TC lolos pada perangkat Android & \passlist \\ \hline
+TC-06-01 s.d. TC-11-01 & Entry 100 m, proximity 10 m, dwell 3 mnt, filter akurasi \textgreater{}30 m (6 TC) & Trigger muncul tepat waktu tanpa duplikasi; kunjungan tercatat \(\ge\)3 mnt & Seluruh 6 TC lolos pada perangkat Android & \passlist \\ \hline
+TC-12-01 s.d. TC-13-01 & Kelengkapan 31 POI multimodal \& pemutaran audio offline (4 TC) & 31/31 POI terbuka \(\le\)2 dtk beserta menu, harga, audio, dan transkrip offline & Seluruh 4 TC lolos (termasuk 21 unit test dataset) & \passlist \\ \hline
+TC-14-01 s.d. TC-15-01 & Narasi \textit{lock screen}, Mode Jalan, panduan jarak, tombol Lewati (5 TC) & Audio diputar dari \textit{lock screen}; Mode Jalan \(\le\)3 dtk; Lewati hentikan prompt & Seluruh 5 TC lolos pada perangkat Android & \passlist \\ \hline
+TC-16-01 s.d. TC-19-01 & Pencarian ``batagr'', multi-filter, tujuan navigasi, hasil kosong (5 TC) & Hasil muncul \(\le\)1 dtk \textit{offline} dan toleran \textit{typo} & Seluruh 5 TC lolos (termasuk 18+10 unit test) & \passlist \\ \hline
+TC-20-01 s.d. TC-24-01 & Navigasi OSRM, kompas \(\le\)30\textdegree{}, tiba \(\le\)10 m, fallback garis lurus (7 TC) & Panah akurat; tiba \(\le\)10 m buka kartu POI; 31/31 POI dapat dinavigasi & Seluruh 7 TC lolos pada perangkat Android & \passlist \\ \hline
+TC-25-01 s.d. TC-27-01 & Rekomendasi kontekstual saat \textit{exit event} (3 TC) & 3 pilihan + alasan \(\le\)1 dtk, bebas tenant tutup/sudah dikunjungi, deterministik & Seluruh 3 TC lolos (Android \& 26 unit test) & \passlist \\ \hline
+TC-28-01 s.d. TC-30-01 & Trail 60 mnt Rp50rb, progres dwell, pengingat waktu, Lewati Tenant (5 TC) & Itinerary \textit{Nearest Neighbor} valid, progres otomatis, susun ulang rute berjalan & Seluruh 5 TC lolos (Android \& 45 unit test) & \passlist \\ \hline
+TC-31-01 s.d. TC-33-01 & Matikan Mode Jelajah \& audit jaringan HTTPS F09 (3 TC) & Pelacakan berhenti; tidak ada koordinat ke backend Mangan Yuk & Seluruh 3 TC lolos & \passlist \\ \hline
+TC-34-01 s.d. TC-36-02 & Paspor Kuliner (3 TC), Akun Lokal (2 TC), Preferensi Halal (2 TC) & Stempel \& badge persisten; sesi aman; filter halal aktif di semua fitur & Seluruh 7 TC lolos (Android \& 57 unit test) & \passlist \\ \hline
+\end{longtable}
+
+\begin{longtable}{|C{0.08}|C{0.10}|L{0.23}|C{0.12}|L{0.21}|C{0.11}|L{0.15}|}
+\caption{Pencatatan Defect dan Hasil Retest}
+\label{tab:defect-retest}\\
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{ID DF} & \cellcolor[HTML]{D9EAF7}\textbf{ID TC} & \cellcolor[HTML]{D9EAF7}\textbf{Deskripsi Defect} & \cellcolor[HTML]{D9EAF7}\textbf{Severity} & \cellcolor[HTML]{D9EAF7}\textbf{Perbaikan yang Dilakukan} & \cellcolor[HTML]{D9EAF7}\textbf{Status} & \cellcolor[HTML]{D9EAF7}\textbf{Hasil Retest} \\ \hline
+\endfirsthead
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{ID DF} & \cellcolor[HTML]{D9EAF7}\textbf{ID TC} & \cellcolor[HTML]{D9EAF7}\textbf{Deskripsi Defect} & \cellcolor[HTML]{D9EAF7}\textbf{Severity} & \cellcolor[HTML]{D9EAF7}\textbf{Perbaikan yang Dilakukan} & \cellcolor[HTML]{D9EAF7}\textbf{Status} & \cellcolor[HTML]{D9EAF7}\textbf{Hasil Retest} \\ \hline
+\endhead
+DF-01 & Static (\texttt{tsc}) & \texttt{npm run typecheck} di \texttt{frontend/} gagal dengan 3 error \texttt{TS2307}: modul \texttt{expo-image-picker}, \texttt{react-native-\hspace{0pt}view-shot}, dan \texttt{expo-sharing} tidak ditemukan pada modal ulasan. & Major & Menjalankan \texttt{npm ci} di \texttt{frontend/} agar seluruh dependensi terpasang sesuai \texttt{package-\hspace{0pt}lock.json}. & Closed & Pass (0 error \texttt{tsc}, 25 Nov 2026) \\ \hline
+\end{longtable}
+
+\section{Hasil Beta Testing (User Acceptance Testing)}
+
+Beta Testing (UAT) dirancang untuk melibatkan calon pengguna di luar tim pengembang sesuai profil target pengguna pada Bab~1. Instrumen lengkap pernyataan kuesioner (\texttt{KS1--KP3}) serta tabel distribusi jawaban mentah dimuat pada Lampiran~D.
+
+\begin{longtable}{|L{0.32}|L{0.68}|}
+\caption{Profil Responden dan Pelaksanaan Beta Testing}
+\label{tab:profil-uat}\\
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{Aspek Responden} & \cellcolor[HTML]{D9EAF7}\textbf{Keterangan} \\ \hline
+\endfirsthead
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{Aspek Responden} & \cellcolor[HTML]{D9EAF7}\textbf{Keterangan} \\ \hline
+\endhead
+Target Pengguna (Sesuai Bab 1) & Pengunjung kawasan kuliner Sudirman Street Food (lokal/non-lokal) dan pengunjung dengan waktu terbatas \\ \hline
+Jumlah Responden & 3 responden di luar tim pengembang (3 responden untuk masukan kualitatif; 2 responden telah mengisi kuesioner skala Likert) \\ \hline
+Metode Rekrutmen & \textit{[Isi metode rekrutmen, misalnya pengunjung langsung di kawasan Sudirman Street Food]} \\ \hline
+Lokasi dan Waktu Pelaksanaan & Sudirman Street Day and Night Market, Bandung, \textit{[isi tanggal dan jam pelaksanaan]} \\ \hline
+\end{longtable}
+
+\begin{longtable}{|C{0.09}|L{0.49}|C{0.18}|L{0.24}|}
+\caption{Hasil Pelaksanaan Tugas Penggunaan (Usability Tasks)}
+\label{tab:tugas-uat}\\
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{Kode} & \cellcolor[HTML]{D9EAF7}\textbf{Instruksi Tugas untuk Responden} & \cellcolor[HTML]{D9EAF7}\textbf{Berhasil tanpa Bantuan} & \cellcolor[HTML]{D9EAF7}\textbf{Catatan Observasi} \\ \hline
+\endfirsthead
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{Kode} & \cellcolor[HTML]{D9EAF7}\textbf{Instruksi Tugas untuk Responden} & \cellcolor[HTML]{D9EAF7}\textbf{Berhasil tanpa Bantuan} & \cellcolor[HTML]{D9EAF7}\textbf{Catatan Observasi} \\ \hline
+\endhead
+T1 & Buka aplikasi, masuk/daftar akun lokal, ikuti onboarding (izinkan lokasi \& notifikasi, pilih preferensi), lalu aktifkan Mode Jelajah. & \textit{[\_\_ dari \_\_ (...\%)]} & \\ \hline
+T2 & Setelah memasuki kawasan, rencanakan trail untuk 60 menit dengan budget Rp50.000, lalu mulai trail. & \textit{[\_\_ dari \_\_ (...\%)]} & \\ \hline
+T3 & Ikuti navigasi menuju tenant pertama dengan ponsel di saku, lalu dengarkan narasi audio tenant tersebut. & \textit{[\_\_ dari \_\_ (...\%)]} & \\ \hline
+T4 & Cari tenant melalui kolom pencarian, terapkan filter harga \textless{}Rp15rb, lalu jadikan salah satu tenant sebagai tujuan. & \textit{[\_\_ dari \_\_ (...\%)]} & \\ \hline
+T5 & Setelah selesai di tenant, lihat rekomendasi tenant berikutnya, lalu akhiri sesi dengan Selesai Jelajah. & \textit{[\_\_ dari \_\_ (...\%)]} & \\ \hline
+\end{longtable}
+
+Kuesioner menggunakan skala Likert 1--5 dengan keterangan: 1 = Sangat Tidak Setuju (STS), 2 = Tidak Setuju (TS), 3 = Netral (N), 4 = Setuju (S), dan 5 = Sangat Setuju (SS). \begin{itemize}
+  \item \(\text{Nilai Maksimal} = 5 \times \text{Jumlah Responden}\)
+  \item \(\text{Rerata Skor Aspek} = \text{Total Skor seluruh pernyataan dalam aspek} \div \text{Jumlah Pernyataan}\)
+  \item \(\text{Indeks Penerimaan} = (\text{Rerata Skor} \div \text{Nilai Maksimal}) \times 100\%\)
+\end{itemize}
+Rentang kategori penerimaan meliputi 0\%--19,99\% (Sangat Tidak Diterima), 20\%--39,99\% (Tidak Diterima), 40\%--59,99\% (Netral), 60\%--79,99\% (Diterima), serta 80\%--100\% (Sangat Diterima).
+
+\begin{longtable}{|L{0.22}|C{0.13}|C{0.14}|C{0.16}|C{0.17}|L{0.18}|}
+\caption{Rekapitulasi Indeks Penerimaan Pengguna (Beta Testing)}
+\label{tab:rekap-uat}\\
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{Aspek Evaluasi} & \cellcolor[HTML]{D9EAF7}\textbf{Kode Item} & \cellcolor[HTML]{D9EAF7}\textbf{Rerata Skor} & \cellcolor[HTML]{D9EAF7}\textbf{Nilai Maksimal} & \cellcolor[HTML]{D9EAF7}\textbf{Indeks Penerimaan} & \cellcolor[HTML]{D9EAF7}\textbf{Kategori} \\ \hline
+\endfirsthead
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{Aspek Evaluasi} & \cellcolor[HTML]{D9EAF7}\textbf{Kode Item} & \cellcolor[HTML]{D9EAF7}\textbf{Rerata Skor} & \cellcolor[HTML]{D9EAF7}\textbf{Nilai Maksimal} & \cellcolor[HTML]{D9EAF7}\textbf{Indeks Penerimaan} & \cellcolor[HTML]{D9EAF7}\textbf{Kategori} \\ \hline
+\endhead
+Kualitas Sistem & KS1--KS3 & 9,00 & 10 & 90,00\% & Sangat Diterima \\ \hline
+Kualitas Informasi & KI1--KI3 & 8,67 & 10 & 86,67\% & Sangat Diterima \\ \hline
+Kualitas Layanan & KL1--KL3 & 9,33 & 10 & 93,33\% & Sangat Diterima \\ \hline
+Kepuasan Pengguna & KP1--KP3 & 9,33 & 10 & 93,33\% & Sangat Diterima \\ \hline
+\textbf{Keseluruhan} & \textbf{Seluruh Item} & \textbf{9,08} & \textbf{10} & \textbf{90,83\%} & \textbf{Sangat Diterima} \\ \hline
+\end{longtable}
+
+\begin{longtable}{|C{0.11}|L{0.44}|L{0.45}|}
+\caption{Masukan Terbuka Responden dan Tindak Lanjut}
+\label{tab:masukan-uat}\\
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{Kode} & \cellcolor[HTML]{D9EAF7}\textbf{Masukan dan Temuan Kualitatif} & \cellcolor[HTML]{D9EAF7}\textbf{Tindak Lanjut yang Dilakukan (Terverifikasi)} \\ \hline
+\endfirsthead
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{Kode} & \cellcolor[HTML]{D9EAF7}\textbf{Masukan dan Temuan Kualitatif} & \cellcolor[HTML]{D9EAF7}\textbf{Tindak Lanjut yang Dilakukan (Terverifikasi)} \\ \hline
+\endhead
+FB-01 & Pin tenant pada peta tidak dapat diketuk/diinteraksi di perangkat Android. & Membungkus ikon pin di dalam komponen \texttt{Pressable} pada \texttt{PoiMarker.tsx} agar sentuhan tertangkap di Android (\textit{commit} \texttt{e4059a9}). \\ \hline
+FB-02 & Setelah mengirim ulasan dari halaman detail/sliding card tenant, daftar ulasan terbaru tidak langsung terlihat dan rating di Search/sliding card masih \textit{hardcode}. & Menambahkan muat ulang otomatis \texttt{load()} setelah \texttt{onSuccess}, berbagi ulasan publik lintas akun, serta menerapkan \texttt{PoiRatingStore} (baseline 4.0) pada kartu peta, Search, dan Itinerary (teruji di \texttt{ratings.test.ts}). \\ \hline
+FB-03 & Paspor kuliner dan riwayat kunjungan masih bercampur antar-akun di perangkat yang sama, serta tombol Tambah Ulasan masih bisa diakses untuk tenant yang belum dikunjungi. & Mengisolasi state paspor dan riwayat kunjungan per akun lewat \texttt{accountScopedKey}, menghapus tombol ulas di Profil, dan membatasi ulasan hanya untuk tenant pada \texttt{visitedPoiIds} (teruji di \texttt{account-scope.test.ts}). \\ \hline
+FB-04 & Belum ada filter/urutan terdekat pada halaman Search. & Menambahkan opsi pengurutan ``Terdekat'' (\texttt{nearestFirst} dengan \texttt{sortBy: 'distance'}) pada modal filter halaman Search (\texttt{search.tsx}). \\ \hline
+FB-05 & Tampilan notifikasi belum sesuai desain UI/UX, serta belum ada tombol Stop audio pada pemutar deskripsi tenant dan popup kedatangan. & Menyelaraskan channel, teks, dan tombol aksi notifikasi (\texttt{service.test.ts}), menambahkan tombol Stop di \texttt{NarrationPlayer.tsx}, serta menampilkan \texttt{ArrivalAudioModal.tsx} dengan kontrol Stop/Dengar saat tiba. \\ \hline
+FB-06 & Pengaturan notifikasi dan GPS berpindah ke halaman pengaturan sistem Android; pengguna menginginkan toggle On/Off langsung di dalam aplikasi. & Mengganti pengalihan ke Android Settings dengan sakelar On/Off \textit{in-app} melalui \texttt{AppSettingsRepository} di \texttt{SettingsModal.tsx} (teruji di \texttt{settings.test.ts}). \\ \hline
+FB-07 & Ulasan dari pengguna A tidak terlihat oleh pengguna lain, serta nama penulis pada ulasan masih ter-\textit{hardcode} sebagai ``Kuliner Explorer''. & Memisahkan penyimpanan ulasan publik lintas akun (\texttt{publicReviews.ts}) dan mengambil nama profil pengguna asli melalui \texttt{authorName()} di \texttt{api.ts} (\textit{commit} \texttt{8b68076}, teruji di \texttt{account-scope.test.ts}). \\ \hline
+\end{longtable}
+
+\section{Matriks Kepatuhan Produk Final (Final Product Compliance)}
+
+Tabel~\ref{tab:compliance-final} menyatukan rekapitulasi Alpha Testing pasca-retest dengan pemenuhan baseline PRD untuk seluruh kebutuhan fungsional F01--F12.
+
+\begin{landscapepage}
+\begin{longtable}{|C{0.06}|L{0.23}|C{0.08}|C{0.07}|C{0.07}|C{0.08}|C{0.13}|L{0.28}|}
+\caption{Matriks Kepatuhan Produk Final terhadap Baseline F01--F12}
+\label{tab:compliance-final}\\
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{ID} & \cellcolor[HTML]{D9EAF7}\textbf{Kebutuhan Baseline} & \cellcolor[HTML]{D9EAF7}\textbf{Jml TC} & \cellcolor[HTML]{D9EAF7}\textbf{Pass} & \cellcolor[HTML]{D9EAF7}\textbf{Fail} & \cellcolor[HTML]{D9EAF7}\textbf{\% Pass} & \cellcolor[HTML]{D9EAF7}\textbf{Status Akhir} & \cellcolor[HTML]{D9EAF7}\textbf{Bukti Verifikasi} \\ \hline
+\endfirsthead
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{ID} & \cellcolor[HTML]{D9EAF7}\textbf{Kebutuhan Baseline} & \cellcolor[HTML]{D9EAF7}\textbf{Jml TC} & \cellcolor[HTML]{D9EAF7}\textbf{Pass} & \cellcolor[HTML]{D9EAF7}\textbf{Fail} & \cellcolor[HTML]{D9EAF7}\textbf{\% Pass} & \cellcolor[HTML]{D9EAF7}\textbf{Status Akhir} & \cellcolor[HTML]{D9EAF7}\textbf{Bukti Verifikasi} \\ \hline
+\endhead
+F01 & Location Awareness & 5 & 5 & 0 & 100\% & \(\boxtimes\) Pass & Uji perangkat Android \& unit logika (\texttt{01-geofence}, \texttt{10-onboarding}) \\ \hline
+F02 & Location-Based Trigger & 6 & 6 & 0 & 100\% & \(\boxtimes\) Pass & Uji perangkat Android \& unit logika (\texttt{01-geofence} 27/27) \\ \hline
+F03 & Multimodal Exploration & 4 & 4 & 0 & 100\% & \(\boxtimes\) Pass & Uji Android, \texttt{02-poi-dataset} (21/21) \& \texttt{03-multimodal} (12/12) \\ \hline
+F04 & Eyes-Free Interaction & 5 & 5 & 0 & 100\% & \(\boxtimes\) Pass & Uji Android \& unit audio/notifikasi (\texttt{tts}, \texttt{queue}, \texttt{walkMode}) \\ \hline
+F05 & Search and Destination & 5 & 5 & 0 & 100\% & \(\boxtimes\) Pass & Uji Android, \texttt{04-search} (18/18) \& \texttt{search.test} (10/10) \\ \hline
+F06 & Navigation & 7 & 7 & 0 & 100\% & \(\boxtimes\) Pass & Uji Android \& unit navigasi/OSRM (\texttt{07-navigation}, \texttt{routing}) \\ \hline
+F07 & Contextual Recommendation & 3 & 3 & 0 & 100\% & \(\boxtimes\) Pass & Uji Android, \texttt{05-recommendation} (10/10), \texttt{exit.test} (6/6) \\ \hline
+F08 & Smart Culinary Trail Planner & 5 & 5 & 0 & 100\% & \(\boxtimes\) Pass & Uji Android, \texttt{06-trail} (8/8), \texttt{trail.test} (12/12), \texttt{progress.test} (17/17) \\ \hline
+F09 & Location Privacy \& Consent & 4 & 4 & 0 & 100\% & \(\boxtimes\) Pass & Uji Android \& unit privasi (\texttt{08-privacy} 3/3) \\ \hline
+F10 & Paspor Kuliner \& Ulasan & 3 & 3 & 0 & 100\% & \(\boxtimes\) Pass & Uji Android, \texttt{09-passport} (10/10), \texttt{api.test} (7/7), \texttt{reviews.test} (16/16) \\ \hline
+F11 & Akun Pengguna Lokal & 2 & 2 & 0 & 100\% & \(\boxtimes\) Pass & Uji Android, \texttt{auth.test} (21/21), \texttt{10-onboarding} (9/9) \\ \hline
+F12 & Preferensi Halal & 2 & 2 & 0 & 100\% & \(\boxtimes\) Pass & Uji Android \& unit \texttt{halal.test.ts} \\ \hline
+\multicolumn{2}{|r|}{\textbf{Total (F01--F12)}} & \textbf{51} & \textbf{51} & \textbf{0} & \textbf{100\%} & \textbf{100\% Pass} & \textbf{51/51 TC Alpha, 302 Jest \& 37 Vitest lolos} \\ \hline
+\end{longtable}
+\end{landscapepage}
