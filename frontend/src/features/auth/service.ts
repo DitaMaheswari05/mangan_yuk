@@ -1,3 +1,5 @@
+import { apiFetch, readApiError } from '@/lib/api';
+import type { ErrorCode } from '@/lib/result';
 import { notifyAccountChanged } from '@/storage/account';
 import { SECURE_KEYS, deleteSecure, loadSecure, saveSecure } from '@/storage/secure';
 import type { AuthSession, AuthUser, LoginCredentials, RegisterCredentials } from './types';
@@ -7,15 +9,79 @@ const ACCESS_TOKEN_KEY = SECURE_KEYS.ACCESS_TOKEN;
 const REFRESH_TOKEN_KEY = SECURE_KEYS.REFRESH_TOKEN;
 const REMEMBER_ME_EMAIL_KEY = 'manganyuk_remember_me_email';
 
+const NETWORK_MESSAGE = 'Tidak dapat terhubung ke server. Periksa koneksi internet lalu coba lagi.';
+
+/** Dilempar login/register; `message` sudah siap ditampilkan ke pengguna. */
+export class AuthError extends Error {
+  constructor(
+    readonly code: ErrorCode,
+    message: string,
+  ) {
+    super(message);
+    this.name = 'AuthError';
+  }
+}
+
+type AuthResponse = {
+  user: AuthUser & { emailVerified?: boolean };
+  tokens: { accessToken: string; refreshToken: string };
+};
+
+async function request(path: string, body: unknown, fallbackMessage: string): Promise<AuthResponse> {
+  let res: Response;
+  try {
+    res = await apiFetch(path, { method: 'POST', body });
+  } catch {
+    throw new AuthError('NETWORK_ERROR', NETWORK_MESSAGE);
+  }
+  if (!res.ok) {
+    const { code, message } = await readApiError(res);
+    throw new AuthError(code, message ?? fallbackMessage);
+  }
+  return (await res.json()) as AuthResponse;
+}
+
+async function persistSession(data: AuthResponse, rememberMe: boolean): Promise<AuthSession> {
+  const session: AuthSession = {
+    user: {
+      id: data.user.id,
+      email: data.user.email,
+      displayName: data.user.displayName,
+      createdAt: data.user.createdAt,
+    },
+    tokens: data.tokens,
+    rememberMe,
+  };
+  await saveSecure(USER_SESSION_KEY, JSON.stringify(session));
+  await saveSecure(ACCESS_TOKEN_KEY, data.tokens.accessToken);
+  await saveSecure(REFRESH_TOKEN_KEY, data.tokens.refreshToken);
+  notifyAccountChanged();
+  return session;
+}
+
+async function clearSession(): Promise<void> {
+  await deleteSecure(USER_SESSION_KEY);
+  await deleteSecure(ACCESS_TOKEN_KEY);
+  await deleteSecure(REFRESH_TOKEN_KEY);
+}
+
 export const AuthService = {
   /**
    * Mengambil sesi login tersimpan dari SecureStore.
+   * Sesi lama buatan versi offline (token `_local`, tidak dikenal server) dibuang agar pengguna masuk ulang.
    */
   async getStoredSession(): Promise<AuthSession | null> {
     try {
       const sessionRaw = await loadSecure(USER_SESSION_KEY);
       if (!sessionRaw) return null;
-      return JSON.parse(sessionRaw) as AuthSession;
+      const session = JSON.parse(sessionRaw) as AuthSession;
+      const refreshToken = await loadSecure(REFRESH_TOKEN_KEY);
+      if (!refreshToken || refreshToken.endsWith('_local')) {
+        await clearSession();
+        notifyAccountChanged();
+        return null;
+      }
+      return session;
     } catch {
       return null;
     }
@@ -32,81 +98,52 @@ export const AuthService = {
     }
   },
 
-  /**
-   * Login pengguna (offline-first & backend-ready).
-   */
+  /** Login ke backend (`POST /v1/auth/login`). */
   async login(credentials: LoginCredentials): Promise<AuthSession> {
-    const trimmedEmail = credentials.email.trim().toLowerCase();
-    const displayName = trimmedEmail.split('@')[0] || 'User';
-
-    const session: AuthSession = {
-      user: {
-        id: `usr_${Date.now()}`,
-        email: trimmedEmail,
-        displayName: displayName.charAt(0).toUpperCase() + displayName.slice(1),
-        createdAt: new Date().toISOString(),
-      },
-      tokens: {
-        accessToken: `at_${Date.now()}_local`,
-        refreshToken: `rt_${Date.now()}_local`,
-      },
-      rememberMe: credentials.rememberMe ?? false,
-    };
-
-    await saveSecure(USER_SESSION_KEY, JSON.stringify(session));
-    if (session.tokens) {
-      await saveSecure(ACCESS_TOKEN_KEY, session.tokens.accessToken);
-      await saveSecure(REFRESH_TOKEN_KEY, session.tokens.refreshToken);
-    }
+    const email = credentials.email.trim().toLowerCase();
+    const data = await request(
+      '/auth/login',
+      { email, password: credentials.password },
+      'Gagal masuk. Silakan coba lagi.',
+    );
+    const session = await persistSession(data, credentials.rememberMe ?? false);
 
     if (credentials.rememberMe) {
-      await saveSecure(REMEMBER_ME_EMAIL_KEY, trimmedEmail);
+      await saveSecure(REMEMBER_ME_EMAIL_KEY, email);
     } else {
       await deleteSecure(REMEMBER_ME_EMAIL_KEY);
     }
-
-    notifyAccountChanged();
     return session;
   },
 
-  /**
-   * Pendaftaran akun baru pengguna.
-   */
+  /** Pendaftaran akun baru di backend (`POST /v1/auth/register`). */
   async register(credentials: RegisterCredentials): Promise<AuthSession> {
-    const trimmedEmail = credentials.email.trim().toLowerCase();
-    const trimmedUsername = credentials.username.trim();
-
-    const session: AuthSession = {
-      user: {
-        id: `usr_${Date.now()}`,
-        email: trimmedEmail,
-        displayName: trimmedUsername,
-        createdAt: new Date().toISOString(),
+    const data = await request(
+      '/auth/register',
+      {
+        email: credentials.email.trim().toLowerCase(),
+        password: credentials.password,
+        displayName: credentials.username.trim(),
       },
-      tokens: {
-        accessToken: `at_${Date.now()}_local`,
-        refreshToken: `rt_${Date.now()}_local`,
-      },
-      rememberMe: true,
-    };
-
-    await saveSecure(USER_SESSION_KEY, JSON.stringify(session));
-    if (session.tokens) {
-      await saveSecure(ACCESS_TOKEN_KEY, session.tokens.accessToken);
-      await saveSecure(REFRESH_TOKEN_KEY, session.tokens.refreshToken);
-    }
-
-    notifyAccountChanged();
-    return session;
+      'Gagal mendaftar. Silakan coba lagi.',
+    );
+    return persistSession(data, true);
   },
 
   /**
-   * Logout dan hapus sesi pengguna.
+   * Logout: mencabut refresh token di server (best effort, tetap keluar walau offline)
+   * lalu menghapus sesi lokal.
    */
   async logout(): Promise<void> {
-    await deleteSecure(USER_SESSION_KEY);
-    await deleteSecure(ACCESS_TOKEN_KEY);
-    await deleteSecure(REFRESH_TOKEN_KEY);
+    const refreshToken = await loadSecure(REFRESH_TOKEN_KEY);
+    if (refreshToken) {
+      try {
+        await apiFetch('/auth/logout', { method: 'POST', body: { refreshToken } });
+      } catch {
+        // Offline: sesi server akan kedaluwarsa sendiri.
+      }
+    }
+    await clearSession();
     notifyAccountChanged();
   },
 };

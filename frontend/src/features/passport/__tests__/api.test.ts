@@ -4,8 +4,10 @@ import { PassportReviewApi } from '../api';
 import { INITIAL_PASSPORT_STATE } from '../index';
 
 jest.mock('@/storage/secure', () => ({
-  SECURE_KEYS: { ACCESS_TOKEN: 'access_token' },
+  SECURE_KEYS: { ACCESS_TOKEN: 'access_token', REFRESH_TOKEN: 'refresh_token', USER_SESSION: 'user_session' },
   loadSecure: jest.fn(async () => null),
+  saveSecure: jest.fn(async () => {}),
+  deleteSecure: jest.fn(async () => {}),
 }));
 
 const mockFetch = jest.fn();

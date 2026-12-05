@@ -15,7 +15,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { fontFamily } from '@/constants/theme';
-import { AuthService } from '@/features/auth';
+import { AuthError, AuthService } from '@/features/auth';
 import { useAppStore } from '@/store/useAppStore';
 import { AppDialog, type DialogButton } from '@/components/ui/AppDialog';
 
@@ -112,8 +112,10 @@ export default function LoginScreen() {
           },
         ],
       );
-    } catch {
-      showPopup('Gagal Masuk', 'Terjadi kesalahan saat masuk. Silakan coba lagi.', 'error');
+    } catch (e) {
+      const message =
+        e instanceof AuthError ? e.message : 'Terjadi kesalahan saat masuk. Silakan coba lagi.';
+      showPopup('Gagal Masuk', message, 'error');
     } finally {
       setLoading(false);
     }

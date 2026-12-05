@@ -15,7 +15,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { fontFamily } from '@/constants/theme';
-import { AuthService } from '@/features/auth';
+import { AuthError, AuthService } from '@/features/auth';
 import { AppStateRepository } from '@/features/onboarding';
 import { useAppStore } from '@/store/useAppStore';
 import { AppDialog, type DialogButton } from '@/components/ui/AppDialog';
@@ -72,16 +72,16 @@ export default function RegisterScreen() {
   const setOnboardingStep = useAppStore((s) => s.setOnboardingStep);
 
   const handleRegister = async () => {
-    if (!username.trim()) {
-      showPopup('Perhatian', 'Silakan masukkan Username Anda.', 'warning');
+    if (username.trim().length < 2 || username.trim().length > 50) {
+      showPopup('Perhatian', 'Username harus 2 sampai 50 karakter.', 'warning');
       return;
     }
     if (!email.trim() || !email.includes('@')) {
       showPopup('Perhatian', 'Silakan masukkan alamat email yang valid.', 'warning');
       return;
     }
-    if (password.length < 6) {
-      showPopup('Perhatian', 'Kata sandi minimal terdiri dari 6 karakter.', 'warning');
+    if (password.length < 8 || password.length > 72 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) {
+      showPopup('Perhatian', 'Kata sandi minimal 8 karakter dan harus mengandung huruf serta angka.', 'warning');
       return;
     }
     if (password !== confirmPassword) {
@@ -117,8 +117,10 @@ export default function RegisterScreen() {
           },
         ],
       );
-    } catch {
-      showPopup('Gagal Daftar', 'Terjadi kesalahan saat pendaftaran. Silakan coba lagi.', 'error');
+    } catch (e) {
+      const message =
+        e instanceof AuthError ? e.message : 'Terjadi kesalahan saat pendaftaran. Silakan coba lagi.';
+      showPopup('Gagal Daftar', message, 'error');
     } finally {
       setLoading(false);
     }

@@ -1,11 +1,13 @@
 // Client API & Repository Paspor Kuliner & Ulasan Tenant (F10).
-// Menghubungkan Frontend ke endpoint Backend (/v1/reviews, /v1/pois/:poiId/reviews, /v1/passport)
-// dengan fallback offline otomatis ke penyimpanan lokal (AsyncStorage).
+// Menghubungkan Frontend ke endpoint Backend (/v1/reviews, /v1/pois/:poiId/reviews, /v1/passport).
+// Pengguna yang login: data ditulis ke server (penyimpanan lokal hanya cache); bila server tak
+// terjangkau, penulisan gagal dengan NETWORK_ERROR agar data tidak tertinggal di perangkat saja.
+// Mode tamu (tanpa token): seluruh data disimpan lokal di AsyncStorage.
 
 import { getPoiById, getPois } from '@/features/poi';
-import { fail, ok, type ErrorCode, type Result } from '@/lib/result';
+import { API_BASE_URL, apiFetch, hasAuthToken, readApiError } from '@/lib/api';
+import { fail, ok, type Result } from '@/lib/result';
 import { accountScopedKey, currentAccountProfile, load, save } from '@/storage';
-import { loadSecure, SECURE_KEYS } from '@/storage/secure';
 import type { Trail } from '@/types/content';
 import { loadPublicReviews, replaceOwnerPublicReviews } from './publicReviews';
 import { PoiRatingStore } from './ratings';
@@ -29,8 +31,9 @@ import {
 
 const PASSPORT_STORAGE_KEY = 'passport.v1';
 
-const DEFAULT_API_BASE_URL =
-  process.env.EXPO_PUBLIC_API_URL?.replace(/\/+$/, '') ?? 'http://localhost:3000/v1';
+const DEFAULT_API_BASE_URL = API_BASE_URL;
+
+const OFFLINE_MESSAGE = 'Tidak dapat terhubung ke server. Periksa koneksi internet lalu coba lagi.';
 
 export type PassportSummaryResponse = {
   stamps: Record<string, StampRecord>;
@@ -64,31 +67,18 @@ export type PoiReviewsResult = {
   reviews: PoiReview[];
 };
 
-function mapHttpErrorCode(code?: string): ErrorCode {
-  switch (code) {
-    case 'VALIDATION_ERROR':
-      return 'VALIDATION_ERROR';
-    case 'NOT_FOUND':
-      return 'NOT_FOUND';
-    case 'FORBIDDEN':
-      return 'PERMISSION_DENIED';
-    case 'RATE_LIMITED':
-      return 'RATE_LIMITED';
-    case 'TOKEN_EXPIRED':
-    case 'TOKEN_INVALID':
-    case 'REFRESH_REUSE_DETECTED':
-      return 'SESSION_EXPIRED';
-    default:
-      return 'NETWORK_ERROR';
-  }
+async function failFromResponse<T>(res: Response, fallbackMessage: string): Promise<Result<T>> {
+  const { code, message } = await readApiError(res);
+  return fail(code, message ?? fallbackMessage);
 }
 
-async function getAuthHeaders(): Promise<Record<string, string>> {
-  const token = await loadSecure(SECURE_KEYS.ACCESS_TOKEN);
-  return {
-    'Content-Type': 'application/json',
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-  };
+// Sama dengan aturan photoPath di backend (path relatif Storage). URI lokal (file://, content://)
+// belum bisa diunggah, jadi tidak dikirim ke server.
+const SAFE_STORAGE_PATH_RE = /^(?!\/)(?!\\)(?!.*\.\.)[A-Za-z0-9._/-]+$/;
+
+function serverPhotoPath(photoPath: string | null | undefined): string | null {
+  const trimmed = photoPath?.trim();
+  return trimmed && SAFE_STORAGE_PATH_RE.test(trimmed) ? trimmed : null;
 }
 
 const LEGACY_DEFAULT_NAME = 'Kuliner Explorer';
@@ -150,9 +140,8 @@ export const PassportReviewApi = {
    */
   async getPassport(apiBaseUrl: string = DEFAULT_API_BASE_URL): Promise<Result<PassportSummaryResponse>> {
     try {
-      const headers = await getAuthHeaders();
-      if (headers.Authorization && !headers.Authorization.endsWith('_local')) {
-        const res = await fetch(`${apiBaseUrl}/passport`, { method: 'GET', headers });
+      if (await hasAuthToken()) {
+        const res = await apiFetch('/passport', {}, apiBaseUrl);
         if (res.ok) {
           const data = (await res.json()) as PassportSummaryResponse;
           await this.saveLocalPassport({
@@ -164,7 +153,7 @@ export const PassportReviewApi = {
         }
       }
     } catch {
-      // Fallback ke data lokal bila jaringan tidak tersedia
+      // Offline: tampilkan cache lokal terakhir
     }
 
     const local = await this.loadLocalPassport();
@@ -217,10 +206,7 @@ export const PassportReviewApi = {
     }
 
     try {
-      const res = await fetch(`${apiBaseUrl}/pois/${encodeURIComponent(poiId)}/reviews`, {
-        method: 'GET',
-        headers: { 'Content-Type': 'application/json' },
-      });
+      const res = await apiFetch(`/pois/${encodeURIComponent(poiId)}/reviews`, {}, apiBaseUrl);
       if (res.ok) {
         const data = (await res.json()) as PoiReviewsResult;
         const deviceReviews = (await loadPublicReviews()).filter((r) => r.poiId === poiId);
@@ -277,20 +263,22 @@ export const PassportReviewApi = {
       }
     }
 
-    try {
-      const headers = await getAuthHeaders();
-      if (headers.Authorization && !headers.Authorization.endsWith('_local')) {
-        const res = await fetch(`${apiBaseUrl}/reviews`, {
-          method: 'POST',
-          headers,
-          body: JSON.stringify({
-            poiId: input.poiId,
-            rating: input.rating,
-            reviewText: input.reviewText ?? null,
-            photoPath: input.photoPath ?? null,
-            menuItemIds: input.menuItemIds ?? [],
-          }),
-        });
+    if (await hasAuthToken()) {
+      try {
+        const res = await apiFetch(
+          '/reviews',
+          {
+            method: 'POST',
+            body: {
+              poiId: input.poiId,
+              rating: input.rating,
+              reviewText: input.reviewText ?? null,
+              photoPath: serverPhotoPath(input.photoPath),
+              menuItemIds: input.menuItemIds ?? [],
+            },
+          },
+          apiBaseUrl,
+        );
 
         if (res.ok) {
           const data = (await res.json()) as {
@@ -315,16 +303,10 @@ export const PassportReviewApi = {
           });
         }
 
-        const errBody = (await res.json().catch(() => null)) as {
-          error?: { code?: string; message?: string };
-        } | null;
-        return fail(
-          mapHttpErrorCode(errBody?.error?.code),
-          errBody?.error?.message ?? 'Gagal menyimpan ulasan ke server.',
-        );
+        return failFromResponse(res, 'Gagal menyimpan ulasan ke server.');
+      } catch (e) {
+        return fail('NETWORK_ERROR', OFFLINE_MESSAGE, e);
       }
-    } catch {
-      // Lanjutkan ke penyimpanan offline bila jaringan terputus
     }
 
     const current = await this.loadLocalPassport();
@@ -356,28 +338,28 @@ export const PassportReviewApi = {
     patch: UpdatePoiReviewInput,
     apiBaseUrl: string = DEFAULT_API_BASE_URL,
   ): Promise<Result<PoiReview>> {
-    try {
-      const headers = await getAuthHeaders();
-      if (headers.Authorization && !headers.Authorization.endsWith('_local')) {
-        const res = await fetch(`${apiBaseUrl}/reviews/${encodeURIComponent(reviewId)}`, {
-          method: 'PATCH',
-          headers,
-          body: JSON.stringify(patch),
-        });
+    if (await hasAuthToken()) {
+      try {
+        const body =
+          patch.photoPath === undefined ? patch : { ...patch, photoPath: serverPhotoPath(patch.photoPath) };
+        const res = await apiFetch(
+          `/reviews/${encodeURIComponent(reviewId)}`,
+          { method: 'PATCH', body },
+          apiBaseUrl,
+        );
         if (res.ok) {
           const data = (await res.json()) as { review: PoiReview };
+          const current = await this.loadLocalPassport();
+          await this.saveLocalPassport({
+            ...current,
+            reviews: (current.reviews ?? []).map((r) => (r.id === reviewId ? data.review : r)),
+          });
           return ok(data.review);
         }
-        const errBody = (await res.json().catch(() => null)) as {
-          error?: { code?: string; message?: string };
-        } | null;
-        return fail(
-          mapHttpErrorCode(errBody?.error?.code),
-          errBody?.error?.message ?? 'Gagal memperbarui ulasan.',
-        );
+        return failFromResponse(res, 'Gagal memperbarui ulasan.');
+      } catch (e) {
+        return fail('NETWORK_ERROR', OFFLINE_MESSAGE, e);
       }
-    } catch {
-      // Fallback ke update di penyimpanan lokal
     }
 
     const current = await this.loadLocalPassport();
@@ -430,14 +412,14 @@ export const PassportReviewApi = {
     reviewId: string,
     apiBaseUrl: string = DEFAULT_API_BASE_URL,
   ): Promise<Result<void>> {
-    try {
-      const headers = await getAuthHeaders();
-      if (headers.Authorization && !headers.Authorization.endsWith('_local')) {
-        const res = await fetch(`${apiBaseUrl}/reviews/${encodeURIComponent(reviewId)}`, {
-          method: 'DELETE',
-          headers,
-        });
-        if (res.ok || res.status === 204) {
+    if (await hasAuthToken()) {
+      try {
+        const res = await apiFetch(
+          `/reviews/${encodeURIComponent(reviewId)}`,
+          { method: 'DELETE' },
+          apiBaseUrl,
+        );
+        if (res.ok) {
           const current = await this.loadLocalPassport();
           await this.saveLocalPassport({
             ...current,
@@ -445,16 +427,10 @@ export const PassportReviewApi = {
           });
           return ok(undefined);
         }
-        const errBody = (await res.json().catch(() => null)) as {
-          error?: { code?: string; message?: string };
-        } | null;
-        return fail(
-          mapHttpErrorCode(errBody?.error?.code),
-          errBody?.error?.message ?? 'Gagal menghapus ulasan.',
-        );
+        return failFromResponse(res, 'Gagal menghapus ulasan.');
+      } catch (e) {
+        return fail('NETWORK_ERROR', OFFLINE_MESSAGE, e);
       }
-    } catch {
-      // Fallback ke hapus lokal
     }
 
     const current = await this.loadLocalPassport();
@@ -489,14 +465,9 @@ export const PassportReviewApi = {
       return fail('NOT_FOUND', `Tenant ${poiId} tidak ditemukan.`);
     }
 
-    try {
-      const headers = await getAuthHeaders();
-      if (headers.Authorization && !headers.Authorization.endsWith('_local')) {
-        const res = await fetch(`${apiBaseUrl}/passport/stamps`, {
-          method: 'POST',
-          headers,
-          body: JSON.stringify({ poiId }),
-        });
+    if (await hasAuthToken()) {
+      try {
+        const res = await apiFetch('/passport/stamps', { method: 'POST', body: { poiId } }, apiBaseUrl);
         if (res.ok) {
           const data = (await res.json()) as {
             stamp: StampRecord;
@@ -517,9 +488,10 @@ export const PassportReviewApi = {
             passport: syncedState,
           });
         }
+        return failFromResponse(res, 'Gagal mencatat stempel.');
+      } catch (e) {
+        return fail('NETWORK_ERROR', OFFLINE_MESSAGE, e);
       }
-    } catch {
-      // Fallback ke penyimpanan lokal
     }
 
     const current = await this.loadLocalPassport();
