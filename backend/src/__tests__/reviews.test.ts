@@ -120,7 +120,7 @@ describe('REV-01/03: Pembuatan Ulasan Tenant & Validasi Kepemilikan Menu', () =>
       poiId: 'P01',
       rating: 5,
       reviewText: 'Pisang goreng kipas Pontianak juara!',
-      photoPath: 'user-a/p01-kipas.jpg',
+      photoPath: `${USER_A}/p01-kipas.jpg`,
       menuItemIds: ['P01-M01', 'P01-M03'],
     });
 
@@ -130,7 +130,7 @@ describe('REV-01/03: Pembuatan Ulasan Tenant & Validasi Kepemilikan Menu', () =>
       poiId: 'P01',
       rating: 5,
       reviewText: 'Pisang goreng kipas Pontianak juara!',
-      photoPath: 'user-a/p01-kipas.jpg',
+      photoPath: `${USER_A}/p01-kipas.jpg`,
       menuItemIds: ['P01-M01', 'P01-M03'],
     });
     expect(res.isNewStamp).toBe(true);
@@ -428,6 +428,7 @@ describe('GAM-01/02: Progres Trail Tematik & Evaluasi Lencana (Badge) Paspor Kul
         rating: 5,
         reviewText: null,
         photoPath: null,
+        photoUrl: null,
         menuItemIds: [],
         createdAt: clock.toISOString(),
         updatedAt: clock.toISOString(),
@@ -440,6 +441,7 @@ describe('GAM-01/02: Progres Trail Tematik & Evaluasi Lencana (Badge) Paspor Kul
         rating: 4,
         reviewText: null,
         photoPath: null,
+        photoUrl: null,
         menuItemIds: [],
         createdAt: clock.toISOString(),
         updatedAt: clock.toISOString(),
@@ -452,6 +454,7 @@ describe('GAM-01/02: Progres Trail Tematik & Evaluasi Lencana (Badge) Paspor Kul
         rating: 4,
         reviewText: null,
         photoPath: null,
+        photoUrl: null,
         menuItemIds: [],
         createdAt: clock.toISOString(),
         updatedAt: clock.toISOString(),

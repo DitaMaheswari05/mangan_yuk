@@ -1,6 +1,8 @@
 // Logic bisnis Gamifikasi Paspor Kuliner & Ulasan Tenant/Menu (F10 / PB-16).
 
+import { randomUUID } from 'node:crypto';
 import { ApiError } from '../errors';
+import { REVIEW_PHOTO_EXT, sniffImageType, type PhotoStorage } from './photos';
 import {
   PoiMenuMismatchError,
   type MenuCatalogItem,
@@ -18,6 +20,8 @@ export interface PublicReview {
   rating: 1 | 2 | 3 | 4 | 5;
   reviewText: string | null;
   photoPath: string | null;
+  /** URL publik foto di Storage; null bila tanpa foto atau storage tidak dikonfigurasi. */
+  photoUrl: string | null;
   menuItemIds: string[];
   createdAt: string;
   updatedAt: string;
@@ -109,10 +113,15 @@ export interface UpdateReviewPatch {
 
 export interface ReviewDeps {
   store: ReviewStore;
+  /** Tanpa ini endpoint upload foto membalas STORAGE_UNAVAILABLE. */
+  photos?: PhotoStorage;
   now?: () => Date;
 }
 
-export const toPublicReview = (r: ReviewRecord): PublicReview => ({
+export const toPublicReview = (
+  r: ReviewRecord,
+  photoUrl: (path: string) => string | null = () => null,
+): PublicReview => ({
   id: r.id,
   userId: r.userId,
   userDisplayName: r.userDisplayName,
@@ -120,6 +129,7 @@ export const toPublicReview = (r: ReviewRecord): PublicReview => ({
   rating: r.rating as 1 | 2 | 3 | 4 | 5,
   reviewText: r.reviewText,
   photoPath: r.photoPath,
+  photoUrl: r.photoPath ? photoUrl(r.photoPath) : null,
   menuItemIds: [...r.menuItemIds],
   createdAt: r.createdAt.toISOString(),
   updatedAt: r.updatedAt.toISOString(),
@@ -315,10 +325,35 @@ export function buildStampMap(
 export class ReviewService {
   private readonly store: ReviewStore;
   private readonly now: () => Date;
+  private readonly photos: PhotoStorage | undefined;
 
-  constructor({ store, now = () => new Date() }: ReviewDeps) {
+  constructor({ store, photos, now = () => new Date() }: ReviewDeps) {
     this.store = store;
+    this.photos = photos;
     this.now = now;
+  }
+
+  private toPublic = (r: ReviewRecord): PublicReview =>
+    toPublicReview(r, (path) => this.photos?.publicUrl(path) ?? null);
+
+  /**
+   * Mengunggah foto ulasan ke Storage di bawah folder milik pengguna. Path yang dikembalikan
+   * dipakai sebagai `photoPath` saat membuat/mengubah ulasan.
+   */
+  async uploadPhoto(userId: string, bytes: Uint8Array): Promise<{ photoPath: string; photoUrl: string }> {
+    if (!this.photos) throw new ApiError('STORAGE_UNAVAILABLE');
+    const type = sniffImageType(bytes);
+    if (!type) throw new ApiError('VALIDATION_ERROR', [{ field: 'photo', rule: 'imageType' }]);
+    const photoPath = `${userId}/${randomUUID()}.${REVIEW_PHOTO_EXT[type]}`;
+    await this.photos.put(photoPath, bytes, type);
+    return { photoPath, photoUrl: this.photos.publicUrl(photoPath) };
+  }
+
+  /** Foto hasil upload disimpan di `<userId>/...`; ulasan tidak boleh memakai foto pengguna lain. */
+  private assertOwnPhoto(userId: string, photoPath: string | null | undefined) {
+    if (photoPath && !photoPath.startsWith(`${userId}/`)) {
+      throw new ApiError('VALIDATION_ERROR', [{ field: 'photoPath', rule: 'owner' }]);
+    }
   }
 
   /**
@@ -336,6 +371,7 @@ export class ReviewService {
 
     const trimmedText = input.reviewText?.trim() ? input.reviewText.trim() : null;
     const trimmedPhoto = input.photoPath?.trim() ? input.photoPath.trim() : null;
+    this.assertOwnPhoto(userId, trimmedPhoto);
     const uniqueMenuIds = input.menuItemIds ? Array.from(new Set(input.menuItemIds)) : [];
 
     let created: { review: ReviewRecord; stamp: PassportStampRecord; isNewStamp: boolean };
@@ -360,7 +396,7 @@ export class ReviewService {
     const newlyUnlockedBadges = passport.badges.filter((b) => !beforeBadges.has(b.id));
 
     return {
-      review: toPublicReview(created.review),
+      review: this.toPublic(created.review),
       stamp: passport.stamps[input.poiId],
       isNewStamp: created.isNewStamp,
       newlyUnlockedBadges,
@@ -394,7 +430,7 @@ export class ReviewService {
     }
 
     const rows = await this.store.listReviewsByPoi(poiId);
-    const reviews = rows.map(toPublicReview);
+    const reviews = rows.map(this.toPublic);
     const stats = computePoiReviewStats(reviews, poi.menuItems);
 
     return {
@@ -416,7 +452,7 @@ export class ReviewService {
       }
       const rows = await this.store.listReviewsByPoi(filter.poiId);
       const filtered = filter.userId ? rows.filter((r) => r.userId === filter.userId) : rows;
-      const reviews = filtered.map(toPublicReview);
+      const reviews = filtered.map(this.toPublic);
       return {
         reviews,
         stats: computePoiReviewStats(reviews, poi.menuItems),
@@ -425,7 +461,7 @@ export class ReviewService {
 
     if (filter.userId) {
       const rows = await this.store.listReviewsByUser(filter.userId);
-      return { reviews: rows.map(toPublicReview) };
+      return { reviews: rows.map(this.toPublic) };
     }
 
     // Jika tanpa filter, kumpulkan ulasan dari seluruh POI urut terbaru
@@ -434,7 +470,7 @@ export class ReviewService {
     const all = allLists
       .flat()
       .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
-      .map(toPublicReview);
+      .map(this.toPublic);
     return { reviews: all };
   }
 
@@ -444,7 +480,7 @@ export class ReviewService {
   async getReviewById(reviewId: string): Promise<PublicReview> {
     const row = await this.store.findReviewById(reviewId);
     if (!row) throw new ApiError('NOT_FOUND');
-    return toPublicReview(row);
+    return this.toPublic(row);
   }
 
   /**
@@ -452,7 +488,7 @@ export class ReviewService {
    */
   async getUserReviews(userId: string) {
     const rows = await this.store.listReviewsByUser(userId);
-    return { reviews: rows.map(toPublicReview) };
+    return { reviews: rows.map(this.toPublic) };
   }
 
   /**
@@ -462,6 +498,7 @@ export class ReviewService {
     const existing = await this.store.findReviewById(reviewId);
     if (!existing) throw new ApiError('NOT_FOUND');
     if (existing.userId !== userId) throw new ApiError('FORBIDDEN');
+    this.assertOwnPhoto(userId, patch.photoPath?.trim());
 
     let updated: ReviewRecord | null;
     try {
@@ -491,7 +528,7 @@ export class ReviewService {
     }
 
     if (!updated) throw new ApiError('NOT_FOUND');
-    return { review: toPublicReview(updated) };
+    return { review: this.toPublic(updated) };
   }
 
   /**
@@ -555,7 +592,7 @@ export class ReviewService {
       nowIso,
     );
 
-    const reviews = userReviewRows.map(toPublicReview);
+    const reviews = userReviewRows.map(this.toPublic);
     const uniqueTriedMenus = new Set<string>();
     for (const r of userReviewRows) {
       for (const menuId of r.menuItemIds) {

@@ -1,8 +1,10 @@
 // Endpoint HTTP untuk Gamifikasi Paspor Kuliner & Ulasan Tenant/Menu (F10).
 
-import { Router, type NextFunction, type Request, type Response } from 'express';
+import express, { Router, type NextFunction, type Request, type Response } from 'express';
+import { RateLimiter } from '../auth/rateLimit';
 import type { AuthService } from '../auth/service';
 import { ApiError } from '../errors';
+import { MAX_REVIEW_PHOTO_BYTES, REVIEW_PHOTO_EXT } from './photos';
 import type { ReviewService } from './service';
 import * as v from './validation';
 
@@ -36,6 +38,25 @@ export function reviewsRouter(auth: AuthService, reviews: ReviewService): Router
     const result = await reviews.createReview(req.userId!, body);
     res.status(201).json(result);
   });
+
+  // REV-10: Unggah foto ulasan (body = byte gambar mentah, Content-Type image/jpeg|png|webp).
+  // Balasan { photoPath, photoUrl }; photoPath lalu dikirim di POST/PATCH ulasan.
+  const uploadLimiter = new RateLimiter(20, 60 * 60 * 1000);
+  r.post(
+    '/photos',
+    requireAuth,
+    express.raw({ type: Object.keys(REVIEW_PHOTO_EXT), limit: MAX_REVIEW_PHOTO_BYTES }),
+    async (req, res) => {
+      const userId = req.userId!;
+      const retryAfter = uploadLimiter.retryAfterSec(userId);
+      if (retryAfter > 0) throw new ApiError('RATE_LIMITED', [], retryAfter);
+      if (!Buffer.isBuffer(req.body) || req.body.length === 0) {
+        throw new ApiError('VALIDATION_ERROR', [{ field: 'photo', rule: 'required' }]);
+      }
+      uploadLimiter.hit(userId);
+      res.status(201).json(await reviews.uploadPhoto(userId, req.body));
+    },
+  );
 
   // REV-04: Detail satu ulasan
   r.get('/:reviewId', async (req, res) => {

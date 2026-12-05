@@ -19,7 +19,7 @@ import { fontFamily } from '@/constants/theme';
 import { resolveAsset } from '@/features/audio';
 import { getPoiById } from '@/features/poi';
 import { StampBadge } from './StampBadge';
-import type { PoiReview } from '@/features/passport';
+import { reviewPhotoUri, type PoiReview } from '@/features/passport';
 
 interface ReviewDetailModalProps {
   visible: boolean;
@@ -52,8 +52,9 @@ export function ReviewDetailModal({ visible, onClose, review }: ReviewDetailModa
 
   // Foto review dari user atau foto cover default dari tenant
   const imageSource = (() => {
-    if (review.photoPath) {
-      return { uri: review.photoPath };
+    const photoUri = reviewPhotoUri(review);
+    if (photoUri) {
+      return { uri: photoUri };
     }
     const defaultPhotoKey = poi?.photos?.[0]?.assetKey;
     const resolved = resolveAsset(defaultPhotoKey);

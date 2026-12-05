@@ -60,6 +60,8 @@ export function createApp({
     if (err instanceof ApiError) error = err;
     else if ((err as { type?: string }).type === 'entity.parse.failed') {
       error = new ApiError('VALIDATION_ERROR', [{ field: 'body', rule: 'json' }]);
+    } else if ((err as { type?: string }).type === 'entity.too.large') {
+      error = new ApiError('PAYLOAD_TOO_LARGE', [{ field: 'body', rule: 'maxSize' }]);
     } else {
       if (process.env.NODE_ENV !== 'production') {
         console.error(err);

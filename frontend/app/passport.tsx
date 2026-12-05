@@ -18,6 +18,7 @@ import {
   calculateTrailProgress,
   INITIAL_PASSPORT_STATE,
   PassportClient,
+  reviewPhotoUri,
   type PassportState,
   type PoiReview,
 } from '@/features/passport';
@@ -155,8 +156,9 @@ export default function PassportScreen() {
     const poiName = poi?.name ?? 'Tenant Kuliner';
 
     // Foto review: dari upload user atau default photo tenant
-    const imageSource = item.photoPath
-      ? { uri: item.photoPath }
+    const photoUri = reviewPhotoUri(item);
+    const imageSource = photoUri
+      ? { uri: photoUri }
       : resolveAsset(poi?.photos?.[0]?.assetKey);
 
     return (

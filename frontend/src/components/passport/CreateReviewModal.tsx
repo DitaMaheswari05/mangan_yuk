@@ -79,7 +79,8 @@ export function CreateReviewModal({
         mediaTypes: ImagePicker.MediaTypeOptions.Images,
         allowsEditing: true,
         aspect: [4, 3],
-        quality: 0.8,
+        // Batas upload di server 5 MB; 0.6 menjaga foto kamera HP tetap jauh di bawahnya.
+        quality: 0.6,
       });
 
       if (!result.canceled && result.assets && result.assets.length > 0) {

@@ -12,6 +12,8 @@ export type ApiErrorBody = { error?: { code?: string; message?: string } };
 
 export function mapApiErrorCode(code?: string): ErrorCode {
   switch (code) {
+    case 'PAYLOAD_TOO_LARGE':
+      return 'VALIDATION_ERROR';
     case 'VALIDATION_ERROR':
     case 'NOT_FOUND':
     case 'RATE_LIMITED':
@@ -86,22 +88,27 @@ async function isTokenExpired(res: Response): Promise<boolean> {
 }
 
 /**
- * fetch ke `${baseUrl}${path}` dengan header JSON dan Bearer token (bila ada).
+ * fetch ke `${baseUrl}${path}` dengan Bearer token (bila ada). `body` dikirim sebagai JSON;
+ * `raw` untuk body biner (mis. foto) dengan Content-Type sendiri.
  * Melempar error jaringan apa adanya; respons non-2xx dikembalikan ke pemanggil.
  */
 export async function apiFetch(
   path: string,
-  init: { method?: string; body?: unknown } = {},
+  init: { method?: string; body?: unknown; raw?: { body: Blob; contentType: string } } = {},
   baseUrl: string = API_BASE_URL,
 ): Promise<Response> {
   const send = (token: string | null) =>
     fetch(`${baseUrl}${path}`, {
       method: init.method ?? 'GET',
       headers: {
-        'Content-Type': 'application/json',
+        'Content-Type': init.raw?.contentType ?? 'application/json',
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
-      ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
+      ...(init.raw
+        ? { body: init.raw.body }
+        : init.body === undefined
+          ? {}
+          : { body: JSON.stringify(init.body) }),
     });
 
   const token = await loadSecure(SECURE_KEYS.ACCESS_TOKEN);

@@ -19,8 +19,10 @@ export type PoiReview = {
   poiId: string;
   rating: 1 | 2 | 3 | 4 | 5;
   reviewText: string | null;
-  /** Path atau URI gambar dokumentasi yang diunggah pengguna (opsional). */
+  /** Path di bucket Storage (ulasan di server) atau URI lokal (mode tamu). */
   photoPath: string | null;
+  /** URL publik foto dari server; tidak ada untuk ulasan lokal. */
+  photoUrl?: string | null;
   /** Daftar ID menu dari tenant tersebut yang dimakan oleh pengguna (mis. ['P01-M01', 'P01-M02']). */
   menuItemIds: string[];
   createdAt: string;
@@ -301,6 +303,13 @@ export function computePoiReviewStats(
     ratingBreakdown: breakdown,
     popularMenus,
   };
+}
+
+/** URI foto ulasan yang bisa dimuat <Image>: URL server, atau URI lokal untuk ulasan tamu. */
+export function reviewPhotoUri(review: Pick<PoiReview, 'photoPath' | 'photoUrl'>): string | null {
+  if (review.photoUrl) return review.photoUrl;
+  const path = review.photoPath;
+  return path && /^(file|content|https?):/i.test(path) ? path : null;
 }
 
 export * from './ratings';

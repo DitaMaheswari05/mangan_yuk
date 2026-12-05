@@ -72,13 +72,46 @@ async function failFromResponse<T>(res: Response, fallbackMessage: string): Prom
   return fail(code, message ?? fallbackMessage);
 }
 
-// Sama dengan aturan photoPath di backend (path relatif Storage). URI lokal (file://, content://)
-// belum bisa diunggah, jadi tidak dikirim ke server.
+// Sama dengan aturan photoPath di backend (path relatif Storage).
 const SAFE_STORAGE_PATH_RE = /^(?!\/)(?!\\)(?!.*\.\.)[A-Za-z0-9._/-]+$/;
+const LOCAL_URI_RE = /^(file|content|ph|assets-library):/i;
 
-function serverPhotoPath(photoPath: string | null | undefined): string | null {
+const PHOTO_MIME_BY_EXT: Record<string, string> = {
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  png: 'image/png',
+  webp: 'image/webp',
+};
+
+const PHOTO_UPLOAD_FAILED = 'Foto gagal diunggah. Coba lagi atau kirim ulasan tanpa foto.';
+
+/**
+ * Mengubah photoPath dari form menjadi path Storage untuk server. Foto lokal (file://, content://)
+ * diunggah dulu lewat POST /v1/reviews/photos; path Storage yang sudah ada dipakai apa adanya.
+ */
+async function resolveServerPhotoPath(
+  photoPath: string | null | undefined,
+  apiBaseUrl: string,
+): Promise<Result<string | null>> {
   const trimmed = photoPath?.trim();
-  return trimmed && SAFE_STORAGE_PATH_RE.test(trimmed) ? trimmed : null;
+  if (!trimmed) return ok(null);
+  if (!LOCAL_URI_RE.test(trimmed)) {
+    return ok(SAFE_STORAGE_PATH_RE.test(trimmed) ? trimmed : null);
+  }
+
+  let blob: Blob;
+  try {
+    blob = await (await fetch(trimmed)).blob();
+  } catch (e) {
+    return fail('STORAGE_ERROR', 'Foto tidak bisa dibaca dari perangkat.', e);
+  }
+  const ext = trimmed.split('?')[0].split('.').pop()?.toLowerCase() ?? '';
+  const contentType = PHOTO_MIME_BY_EXT[ext] ?? (blob.type || 'image/jpeg');
+
+  const res = await apiFetch('/reviews/photos', { method: 'POST', raw: { body: blob, contentType } }, apiBaseUrl);
+  if (!res.ok) return failFromResponse(res, PHOTO_UPLOAD_FAILED);
+  const data = (await res.json()) as { photoPath: string };
+  return ok(data.photoPath);
 }
 
 const LEGACY_DEFAULT_NAME = 'Kuliner Explorer';
@@ -265,6 +298,8 @@ export const PassportReviewApi = {
 
     if (await hasAuthToken()) {
       try {
+        const photo = await resolveServerPhotoPath(input.photoPath, apiBaseUrl);
+        if (!photo.ok) return photo;
         const res = await apiFetch(
           '/reviews',
           {
@@ -273,7 +308,7 @@ export const PassportReviewApi = {
               poiId: input.poiId,
               rating: input.rating,
               reviewText: input.reviewText ?? null,
-              photoPath: serverPhotoPath(input.photoPath),
+              photoPath: photo.data,
               menuItemIds: input.menuItemIds ?? [],
             },
           },
@@ -340,8 +375,12 @@ export const PassportReviewApi = {
   ): Promise<Result<PoiReview>> {
     if (await hasAuthToken()) {
       try {
-        const body =
-          patch.photoPath === undefined ? patch : { ...patch, photoPath: serverPhotoPath(patch.photoPath) };
+        let body = patch;
+        if (patch.photoPath !== undefined) {
+          const photo = await resolveServerPhotoPath(patch.photoPath, apiBaseUrl);
+          if (!photo.ok) return photo;
+          body = { ...patch, photoPath: photo.data };
+        }
         const res = await apiFetch(
           `/reviews/${encodeURIComponent(reviewId)}`,
           { method: 'PATCH', body },

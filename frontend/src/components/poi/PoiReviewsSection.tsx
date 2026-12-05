@@ -7,17 +7,13 @@ import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'rea
 import { CreateReviewModal } from '@/components/passport/CreateReviewModal';
 import { ReviewDetailModal } from '@/components/passport/ReviewDetailModal';
 import { colors, fontFamily } from '@/constants/theme';
-import { PassportClient, type PoiReview, type PoiReviewsResult } from '@/features/passport';
+import { PassportClient, reviewPhotoUri, type PoiReview, type PoiReviewsResult } from '@/features/passport';
 import { useVisitedPoiIds } from '@/features/visits';
 import { formatRelativeTime } from '@/lib/time';
 import type { Poi } from '@/types/content';
 
 const ACCENT = '#FF8316';
 const PREVIEW_COUNT = 3;
-
-/** Foto ulasan hanya ditampilkan jika berupa URI yang bisa dimuat langsung. */
-const isLoadableUri = (path: string | null): path is string =>
-  path != null && /^(file|content|https?):/i.test(path);
 
 function Stars({ rating, size = 13 }: { rating: number; size?: number }) {
   return (
@@ -78,6 +74,7 @@ export function PoiReviewsSection({
   const visibleReviews = showAll ? reviews : reviews.slice(0, PREVIEW_COUNT);
 
   const renderReview = (r: PoiReview) => {
+    const photoUri = reviewPhotoUri(r);
     const menus = r.menuItemIds.map(menuName).filter((n): n is string => Boolean(n));
     return (
       <View key={r.id} style={styles.reviewCard}>
@@ -109,9 +106,9 @@ export function PoiReviewsSection({
           </View>
         ) : null}
 
-        {isLoadableUri(r.photoPath) ? (
+        {photoUri ? (
           <Image
-            source={{ uri: r.photoPath }}
+            source={{ uri: photoUri }}
             style={styles.reviewPhoto}
             resizeMode="cover"
             accessibilityLabel={`Foto ulasan ${poi.name}`}

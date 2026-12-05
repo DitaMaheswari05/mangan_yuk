@@ -8,7 +8,9 @@ export type ApiErrorCode =
   | 'FORBIDDEN'
   | 'NOT_FOUND'
   | 'RATE_LIMITED'
-  | 'INTERNAL_ERROR';
+  | 'PAYLOAD_TOO_LARGE'
+  | 'INTERNAL_ERROR'
+  | 'STORAGE_UNAVAILABLE';
 
 export interface ValidationDetail {
   field: string;
@@ -25,7 +27,9 @@ const STATUS: Record<ApiErrorCode, number> = {
   NOT_FOUND: 404,
   EMAIL_TAKEN: 409,
   RATE_LIMITED: 429,
+  PAYLOAD_TOO_LARGE: 413,
   INTERNAL_ERROR: 500,
+  STORAGE_UNAVAILABLE: 503,
 };
 
 const MESSAGE: Record<ApiErrorCode, string> = {
@@ -38,7 +42,9 @@ const MESSAGE: Record<ApiErrorCode, string> = {
   NOT_FOUND: 'Endpoint tidak ditemukan.',
   EMAIL_TAKEN: 'Email sudah terdaftar.',
   RATE_LIMITED: 'Terlalu banyak percobaan, coba lagi nanti.',
+  PAYLOAD_TOO_LARGE: 'Ukuran file terlalu besar.',
   INTERNAL_ERROR: 'Terjadi kesalahan pada server.',
+  STORAGE_UNAVAILABLE: 'Penyimpanan foto belum tersedia.',
 };
 
 export class ApiError extends Error {

@@ -16,7 +16,7 @@ import { ExploreModeController } from '@/features/geofence';
 import { AuthService } from '@/features/auth';
 import { resolveAsset } from '@/features/audio';
 import { getPois } from '@/features/poi';
-import { INITIAL_PASSPORT_STATE, PassportClient, type PassportState } from '@/features/passport';
+import { INITIAL_PASSPORT_STATE, PassportClient, reviewPhotoUri, type PassportState } from '@/features/passport';
 import { useAppStore } from '@/store/useAppStore';
 import { AppDialog, type DialogButton } from '@/components/ui/AppDialog';
 import { DeleteAccountModal } from '@/components/ui/DeleteAccountModal';
@@ -244,8 +244,9 @@ export default function ProfileScreen() {
               {passport.reviews.slice(0, 3).map((rev) => {
                 const poi = pois.find((p) => p.id === rev.poiId);
                 const poiName = poi?.name ?? 'Tenant Kuliner';
-                const photoAsset = rev.photoPath
-                  ? { uri: rev.photoPath }
+                const photoUri = reviewPhotoUri(rev);
+                const photoAsset = photoUri
+                  ? { uri: photoUri }
                   : resolveAsset(poi?.photos?.[0]?.assetKey);
 
                 return (

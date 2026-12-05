@@ -172,4 +172,80 @@ describe('PassportReviewApi', () => {
     expect(limited.ok).toBe(false);
     if (!limited.ok) expect(limited.error.code).toBe('RATE_LIMITED');
   });
+
+  it('submitReview() mengunggah foto lokal dulu lalu mengirim photoPath hasil upload', async () => {
+    (loadSecure as jest.Mock).mockResolvedValue('jwt_valid_token');
+    const blob = { type: '' } as Blob;
+    const serverReview = {
+      id: 'r1',
+      poiId: 'P01',
+      rating: 5,
+      reviewText: null,
+      photoPath: 'u1/abc.jpg',
+      photoUrl: 'http://storage.test/review-photos/u1/abc.jpg',
+      menuItemIds: [],
+      createdAt: '2026-12-05T00:00:00.000Z',
+      updatedAt: '2026-12-05T00:00:00.000Z',
+    };
+
+    mockFetch
+      .mockResolvedValueOnce({ blob: async () => blob })
+      .mockResolvedValueOnce({ ok: true, status: 201, json: async () => ({ photoPath: 'u1/abc.jpg' }) })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 201,
+        json: async () => ({
+          review: serverReview,
+          stamp: { poiId: 'P01', firstStampedAt: '', lastStampedAt: '', visitCount: 1 },
+          isNewStamp: true,
+          newlyUnlockedBadges: [],
+          passport: { stamps: {}, unlockedBadgeIds: [], reviews: [serverReview] },
+        }),
+      });
+
+    const res = await PassportReviewApi.submitReview(
+      { poiId: 'P01', rating: 5, photoPath: 'file:///cache/ImagePicker/foto.JPG' },
+      'http://api.test/v1',
+    );
+
+    expect(res.ok).toBe(true);
+    expect(mockFetch).toHaveBeenNthCalledWith(1, 'file:///cache/ImagePicker/foto.JPG');
+    expect(mockFetch).toHaveBeenNthCalledWith(
+      2,
+      'http://api.test/v1/reviews/photos',
+      expect.objectContaining({
+        method: 'POST',
+        body: blob,
+        headers: expect.objectContaining({ 'Content-Type': 'image/jpeg', Authorization: 'Bearer jwt_valid_token' }),
+      }),
+    );
+    const reviewCall = mockFetch.mock.calls[2];
+    expect(reviewCall[0]).toBe('http://api.test/v1/reviews');
+    expect(JSON.parse(reviewCall[1].body).photoPath).toBe('u1/abc.jpg');
+    if (res.ok) expect(res.data.review.photoUrl).toBe(serverReview.photoUrl);
+  });
+
+  it('submitReview() berhenti tanpa membuat ulasan bila upload foto gagal', async () => {
+    (loadSecure as jest.Mock).mockResolvedValue('jwt_valid_token');
+    mockFetch
+      .mockResolvedValueOnce({ blob: async () => ({ type: 'image/png' }) })
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 413,
+        json: async () => ({ error: { code: 'PAYLOAD_TOO_LARGE', message: 'Ukuran file terlalu besar.' } }),
+      });
+
+    const res = await PassportReviewApi.submitReview(
+      { poiId: 'P01', rating: 5, photoPath: 'content://media/42' },
+      'http://api.test/v1',
+    );
+
+    expect(res.ok).toBe(false);
+    if (!res.ok) {
+      expect(res.error.code).toBe('VALIDATION_ERROR');
+      expect(res.error.message).toBe('Ukuran file terlalu besar.');
+    }
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+    expect(mockFetch.mock.calls[1][1].headers['Content-Type']).toBe('image/png');
+  });
 });

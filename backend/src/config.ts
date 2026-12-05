@@ -11,6 +11,9 @@ export interface Config {
   trustProxy: number;
   /** Basis link reset di email; token ditambahkan sebagai ?token=. */
   resetLinkBase: string;
+  /** Untuk upload foto ulasan ke Storage. Kosong = fitur upload foto mati (503). */
+  supabaseUrl: string | null;
+  supabaseServiceRoleKey: string | null;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -25,5 +28,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     bcryptCost: Number(env.BCRYPT_COST ?? 12),
     trustProxy: Number(env.TRUST_PROXY ?? 0),
     resetLinkBase: env.RESET_LINK_BASE ?? 'manganyuk://reset',
+    supabaseUrl: env.SUPABASE_URL?.trim() || null,
+    supabaseServiceRoleKey: env.SUPABASE_SERVICE_ROLE_KEY?.trim() || null,
   };
 }
