@@ -145,13 +145,15 @@ export function PoiReviewsSection({
       ) : stats ? (
         <>
           <View style={styles.summary}>
-            <Text style={styles.average}>{stats.averageRating.toFixed(1)}</Text>
+            <Text style={styles.average}>
+              {stats.totalReviews > 0 ? stats.averageRating.toFixed(1) : '-'}
+            </Text>
             <View style={styles.summaryRight}>
               <Stars rating={stats.averageRating} size={16} />
               <Text style={styles.summaryCount}>
                 {stats.totalReviews > 0
                   ? `${stats.totalReviews} ulasan`
-                  : 'Nilai awal (belum ada ulasan)'}
+                  : 'Belum ada ulasan'}
               </Text>
             </View>
           </View>

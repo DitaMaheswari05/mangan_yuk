@@ -65,6 +65,11 @@ export function poiReviewsRouter(auth: AuthService, reviews: ReviewService): Rou
   const r = Router();
   const requireAuth = createRequireAuth(auth);
 
+  // REV-09: Ringkasan rating semua POI (publik) untuk kartu tenant
+  r.get('/ratings', async (_req, res) => {
+    res.json(await reviews.getPoiRatings());
+  });
+
   // REV-07: Ambil semua ulasan + statistik rating & menu populer untuk satu POI
   r.get('/:poiId/reviews', async (req, res) => {
     const { poiId } = v.parse(v.poiParam, req.params);

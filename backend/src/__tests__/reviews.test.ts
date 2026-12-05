@@ -261,6 +261,31 @@ describe('REV-07: Statistik Rating Tenant & Menu Terpopuler', () => {
   });
 });
 
+describe('REV-09: Ringkasan rating semua POI', () => {
+  it('rata-rata murni per POI, POI tanpa ulasan tidak dicantumkan', async () => {
+    await service.createReview(USER_A, { poiId: 'P01', rating: 5 });
+    await service.createReview(USER_B, { poiId: 'P01', rating: 4 });
+    await service.createReview(USER_A, { poiId: 'P03', rating: 3 });
+
+    const { ratings } = await service.getPoiRatings();
+
+    expect(ratings).toEqual({
+      P01: { averageRating: 4.5, totalReviews: 2 },
+      P03: { averageRating: 3, totalReviews: 1 },
+    });
+    expect(ratings.P04).toBeUndefined();
+  });
+
+  it('mengikuti perubahan & penghapusan ulasan', async () => {
+    const { review } = await service.createReview(USER_A, { poiId: 'P01', rating: 2 });
+    await service.updateReview(USER_A, review.id, { rating: 5 });
+    expect((await service.getPoiRatings()).ratings.P01).toEqual({ averageRating: 5, totalReviews: 1 });
+
+    await service.deleteReview(USER_A, review.id);
+    expect((await service.getPoiRatings()).ratings).toEqual({});
+  });
+});
+
 describe('REV-05/06: Update & Hapus Ulasan beserta Otorisasi Pemilik', () => {
   it('mengizinkan pemilik mengubah rating, teks, dan daftar menu ulasannya sendiri', async () => {
     const { review } = await service.createReview(USER_A, {

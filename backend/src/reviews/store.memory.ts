@@ -8,6 +8,7 @@ import {
   type NewReviewInput,
   type PassportStampRecord,
   type PoiCatalogRecord,
+  type PoiRatingTotals,
   type ReviewRecord,
   type ReviewStore,
   type TrailRecord,
@@ -230,6 +231,17 @@ export class MemoryReviewStore implements ReviewStore {
   async findReviewById(reviewId: string): Promise<ReviewRecord | null> {
     const r = this.reviews.find((x) => x.id === reviewId);
     return r ? { ...r, menuItemIds: [...r.menuItemIds] } : null;
+  }
+
+  async ratingTotalsByPoi(): Promise<PoiRatingTotals[]> {
+    const totals = new Map<string, PoiRatingTotals>();
+    for (const r of this.reviews) {
+      const t = totals.get(r.poiId) ?? { poiId: r.poiId, totalReviews: 0, ratingSum: 0 };
+      t.totalReviews += 1;
+      t.ratingSum += r.rating;
+      totals.set(r.poiId, t);
+    }
+    return [...totals.values()];
   }
 
   async listReviewsByPoi(poiId: string): Promise<ReviewRecord[]> {

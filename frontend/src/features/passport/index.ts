@@ -277,11 +277,8 @@ export function computePoiReviewStats(
   }
 
   const totalReviews = reviews.length;
-  // Nilai awal semua rating adalah 4 (bukan nol), lalu setiap ada ulasan baru ditambah dari nilai awal
-  const averageRating =
-    totalReviews === 0
-      ? 4
-      : Math.round(((4 + sum) / (1 + totalReviews)) * 10) / 10;
+  // Rata-rata murni dari ulasan (sama dengan backend); 0 bila belum ada ulasan.
+  const averageRating = totalReviews === 0 ? 0 : Math.round((sum / totalReviews) * 10) / 10;
   const catalogMap = new Map(menuCatalog.map((m) => [m.id, m]));
   const popularMenus: PopularMenuStat[] = [];
 

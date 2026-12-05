@@ -1,32 +1,51 @@
 import { useEffect, useState } from 'react';
+import { apiFetch } from '@/lib/api';
 import type { PoiReview } from './index';
 import { loadPublicReviews } from './publicReviews';
 
-export const INITIAL_POI_RATING = 4.0;
-
 /**
- * Menghitung rating suatu POI.
- * Nilai awal semua rating adalah 4 (bukan nol).
- * Setiap ada ulasan baru, nilai dihitung bertambah dari nilai awal:
- *   (INITIAL_POI_RATING + sum(rating)) / (1 + count(reviews))
+ * Rating POI = rata-rata murni rating ulasan, dibulatkan 1 desimal (sama dengan backend).
+ * `undefined` bila belum ada ulasan, supaya UI bisa menampilkan "-" alih-alih angka.
  */
-export function computePoiRating(reviews?: { rating: number }[]): number {
-  if (!reviews || reviews.length === 0) {
-    return INITIAL_POI_RATING;
-  }
+export function computePoiRating(reviews?: { rating: number }[]): number | undefined {
+  if (!reviews || reviews.length === 0) return undefined;
   const sum = reviews.reduce((acc, r) => acc + r.rating, 0);
-  return Math.round(((INITIAL_POI_RATING + sum) / (1 + reviews.length)) * 10) / 10;
+  return Math.round((sum / reviews.length) * 10) / 10;
+}
+
+/** Teks rating untuk kartu/badge: "4.5", atau "-" bila belum ada ulasan. */
+export function formatPoiRating(rating: number | undefined): string {
+  return rating === undefined ? '-' : rating.toFixed(1);
 }
 
 type RatingListener = (ratings: Record<string, number>) => void;
 
+type ServerRatingsResponse = {
+  ratings: Record<string, { averageRating: number; totalReviews: number }>;
+};
+
+/** Jeda minimal antar pengambilan ringkasan rating dari server saat layar dibuka. */
+const SERVER_REFRESH_INTERVAL_MS = 60_000;
+
+/**
+ * Rating per POI untuk kartu tenant.
+ * Sumber utama: ringkasan server (`GET /v1/pois/ratings`, mencakup ulasan semua pengguna).
+ * Bila server belum pernah terjangkau, dihitung dari ulasan yang tersimpan di perangkat.
+ */
 class PoiRatingStoreSingleton {
-  private ratings: Record<string, number> = {};
+  private localRatings: Record<string, number> = {};
+  private serverRatings: Record<string, number> | null = null;
+  private serverFetchedAt = 0;
+  private inFlight: Promise<void> | null = null;
   private listeners = new Set<RatingListener>();
   private initialized = false;
 
   constructor() {
     void this.init();
+  }
+
+  private get ratings(): Record<string, number> {
+    return this.serverRatings ?? this.localRatings;
   }
 
   async init(): Promise<void> {
@@ -37,6 +56,32 @@ class PoiRatingStoreSingleton {
     } catch {
       // fallback
     }
+  }
+
+  /**
+   * Ambil ringkasan rating dari server. `maxAgeMs` melewati request bila data server
+   * masih baru. Gagal (offline) → data yang ada tetap dipakai.
+   */
+  refreshFromServer(options: { maxAgeMs?: number } = {}): Promise<void> {
+    const { maxAgeMs = 0 } = options;
+    if (this.serverRatings && Date.now() - this.serverFetchedAt < maxAgeMs) return Promise.resolve();
+    this.inFlight ??= (async () => {
+      try {
+        const res = await apiFetch('/pois/ratings');
+        if (!res.ok) return;
+        const data = (await res.json()) as ServerRatingsResponse;
+        const next: Record<string, number> = {};
+        for (const [poiId, r] of Object.entries(data.ratings)) next[poiId] = r.averageRating;
+        this.serverRatings = next;
+        this.serverFetchedAt = Date.now();
+        this.emit();
+      } catch {
+        // offline: tetap pakai data terakhir
+      } finally {
+        this.inFlight = null;
+      }
+    })();
+    return this.inFlight;
   }
 
   updateWithReviews(reviews: PoiReview[]): void {
@@ -50,19 +95,25 @@ class PoiRatingStoreSingleton {
 
     const nextRatings: Record<string, number> = {};
     for (const [poiId, list] of reviewsByPoi.entries()) {
-      nextRatings[poiId] = computePoiRating(list);
+      const rating = computePoiRating(list);
+      if (rating !== undefined) nextRatings[poiId] = rating;
     }
 
-    this.ratings = nextRatings;
-    this.emit();
+    this.localRatings = nextRatings;
+    if (this.serverRatings) {
+      // Ulasan pengguna berubah (tulis/ubah/hapus): ringkasan server juga ikut berubah.
+      void this.refreshFromServer();
+    } else {
+      this.emit();
+    }
   }
 
-  get(poiId: string): number {
-    return this.ratings[poiId] ?? INITIAL_POI_RATING;
+  get(poiId: string): number | undefined {
+    return this.ratings[poiId];
   }
 
   getFormatted(poiId: string): string {
-    return this.get(poiId).toFixed(1);
+    return formatPoiRating(this.get(poiId));
   }
 
   getAll(): Record<string, number> {
@@ -78,9 +129,10 @@ class PoiRatingStoreSingleton {
   }
 
   private emit(): void {
+    const ratings = this.ratings;
     this.listeners.forEach((listener) => {
       try {
-        listener(this.ratings);
+        listener(ratings);
       } catch {
         // Abaikan error pada listener komponen unmounted
       }
@@ -90,7 +142,7 @@ class PoiRatingStoreSingleton {
 
 export const PoiRatingStore = new PoiRatingStoreSingleton();
 
-export function getPoiRating(poiId: string): number {
+export function getPoiRating(poiId: string): number | undefined {
   return PoiRatingStore.get(poiId);
 }
 
@@ -102,6 +154,7 @@ export function usePoiRatings(): Record<string, number> {
   const [ratings, setRatings] = useState<Record<string, number>>(PoiRatingStore.getAll());
 
   useEffect(() => {
+    void PoiRatingStore.refreshFromServer({ maxAgeMs: SERVER_REFRESH_INTERVAL_MS });
     return PoiRatingStore.subscribe((nextRatings) => {
       setRatings(nextRatings);
     });
@@ -110,12 +163,11 @@ export function usePoiRatings(): Record<string, number> {
   return ratings;
 }
 
-export function usePoiRating(poiId: string): number {
+export function usePoiRating(poiId: string): number | undefined {
   const ratings = usePoiRatings();
-  return ratings[poiId] ?? INITIAL_POI_RATING;
+  return ratings[poiId];
 }
 
 export function usePoiRatingFormatted(poiId: string): string {
-  const rating = usePoiRating(poiId);
-  return rating.toFixed(1);
+  return formatPoiRating(usePoiRating(poiId));
 }

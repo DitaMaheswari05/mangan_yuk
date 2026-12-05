@@ -32,7 +32,7 @@ import {
   type TrailStep,
 } from '@/features/trail';
 import { useAppStore } from '@/store/useAppStore';
-import { usePoiRatings } from '@/features/passport';
+import { formatPoiRating, usePoiRatings } from '@/features/passport';
 import type { Poi, TasteTag } from '@/types/content';
 
 const exitIllustration = require('../../assets/images/search.png');
@@ -272,7 +272,7 @@ export default function TrailItineraryScreen() {
               <View style={styles.ratingBadge}>
                 <Ionicons name="star" size={11} color="#FFCC24" />
                 <Text style={styles.ratingText}>
-                  {(poiRatings[item.poi.id] ?? 4.0).toFixed(1)}
+                  {formatPoiRating(poiRatings[item.poi.id])}
                 </Text>
               </View>
             </View>

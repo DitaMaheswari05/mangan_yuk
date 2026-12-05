@@ -245,11 +245,8 @@ export function computePoiReviewStats(
   }
 
   const totalReviews = reviews.length;
-  // Nilai awal semua rating adalah 4 (bukan nol), lalu setiap ada ulasan baru ditambah dari nilai awal
-  const averageRating =
-    totalReviews === 0
-      ? 4
-      : Math.round(((4 + sum) / (1 + totalReviews)) * 10) / 10;
+  // Rata-rata murni dari ulasan; 0 bila belum ada ulasan.
+  const averageRating = totalReviews === 0 ? 0 : Math.round((sum / totalReviews) * 10) / 10;
 
   const catalogMap = new Map(menuCatalog.map((m) => [m.id, m]));
   const popularMenus: PopularMenuStatDto[] = [];
@@ -374,6 +371,22 @@ export class ReviewService {
   /**
    * Mengambil seluruh ulasan publik untuk suatu tenant beserta ringkasan rating & menu terpopuler.
    */
+  /**
+   * Ringkasan rating semua POI untuk kartu tenant: rata-rata murni + jumlah ulasan.
+   * POI tanpa ulasan tidak dicantumkan (klien menampilkan "-").
+   */
+  async getPoiRatings() {
+    const totals = await this.store.ratingTotalsByPoi();
+    const ratings: Record<string, { averageRating: number; totalReviews: number }> = {};
+    for (const t of totals) {
+      ratings[t.poiId] = {
+        averageRating: Math.round((t.ratingSum / t.totalReviews) * 10) / 10,
+        totalReviews: t.totalReviews,
+      };
+    }
+    return { ratings };
+  }
+
   async getPoiReviews(poiId: string) {
     const poi = await this.store.findPoiById(poiId);
     if (!poi) {

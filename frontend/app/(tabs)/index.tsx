@@ -28,7 +28,7 @@ import { AppStateRepository, PermissionService } from '@/features/onboarding';
 import { filterByHalalPreference, getAll, getPois } from '@/features/poi';
 import { AppSettingsRepository } from '@/features/settings';
 import { useVisitedPoiIds } from '@/features/visits';
-import { usePoiRatings, getPoiRating } from '@/features/passport';
+import { formatPoiRating, usePoiRatings } from '@/features/passport';
 import { useAppStore } from '@/store/useAppStore';
 import type { Poi } from '@/types/content';
 
@@ -437,7 +437,7 @@ export default function HomeScreen() {
                 <View style={styles.ratingPill}>
                   <Ionicons name="star" size={14} color="#FFCC24" />
                   <Text style={styles.ratingPillText}>
-                    {(poiRatings[selectedPoi.id] ?? 4.0).toFixed(1)}
+                    {formatPoiRating(poiRatings[selectedPoi.id])}
                   </Text>
                 </View>
                 <Pressable
@@ -625,7 +625,7 @@ export default function HomeScreen() {
                       <View style={styles.triggerRatingBadge}>
                         <Ionicons name="star" size={13} color="#FFCC24" />
                         <Text style={styles.triggerRatingText}>
-                          {(poiRatings[poi.id] ?? 4.0).toFixed(1)}
+                          {formatPoiRating(poiRatings[poi.id])}
                         </Text>
                       </View>
                     </View>

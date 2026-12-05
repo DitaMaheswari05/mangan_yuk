@@ -18,7 +18,7 @@ import { CONTENT_ASSETS } from '@/data/assets';
 import { useUserLocation } from '@/features/location';
 import { filterByHalalPreference, getPois } from '@/features/poi';
 import { searchPois, type SearchResultItem } from '@/features/search';
-import { usePoiRatings } from '@/features/passport';
+import { formatPoiRating, usePoiRatings } from '@/features/passport';
 import { useAppStore } from '@/store/useAppStore';
 import type { FoodType, PriceBucket, TasteTag } from '@/types/content';
 
@@ -229,7 +229,7 @@ export default function SearchScreen() {
           <View style={styles.ratingBadge}>
             <Ionicons name="star" size={11} color="#FFCC24" />
             <Text style={styles.ratingText}>
-              {(poiRatings[poi.id] ?? 4.0).toFixed(1)}
+              {formatPoiRating(poiRatings[poi.id])}
             </Text>
           </View>
         </View>

@@ -76,6 +76,12 @@ export class PoiMenuMismatchError extends Error {
   }
 }
 
+export interface PoiRatingTotals {
+  poiId: string;
+  totalReviews: number;
+  ratingSum: number;
+}
+
 export interface ReviewStore {
   /** Cari tenant beserta daftar menunya untuk validasi review & gamifikasi. */
   findPoiById(poiId: string): Promise<PoiCatalogRecord | null>;
@@ -100,6 +106,8 @@ export interface ReviewStore {
   listReviewsByPoi(poiId: string): Promise<ReviewRecord[]>;
   /** Urut dari terbaru (`createdAt DESC`). */
   listReviewsByUser(userId: string): Promise<ReviewRecord[]>;
+  /** Jumlah ulasan & total bintang per POI; hanya POI yang punya ulasan. */
+  ratingTotalsByPoi(): Promise<PoiRatingTotals[]>;
 
   /**
    * Perbarui review yang sudah ada.

@@ -10,7 +10,7 @@ import { colors, fontFamily } from '@/constants/theme';
 import { resolveAsset } from '@/features/audio';
 import { getPoiById, isOpenAt } from '@/features/poi';
 import { sanitizePoiId } from '@/lib/validation';
-import { usePoiRating } from '@/features/passport';
+import { usePoiRatingFormatted } from '@/features/passport';
 import { useVisitedPoiIds } from '@/features/visits';
 import { useTrailSession } from '@/features/trail';
 import type { PhotoKind, Poi, TimeSlot } from '@/types/content';
@@ -84,7 +84,7 @@ function PoiDetail({
 }) {
   const { width } = useWindowDimensions();
   const visited = useVisitedPoiIds().has(poi.id);
-  const rating = usePoiRating(poi.id);
+  const rating = usePoiRatingFormatted(poi.id);
   const trailSession = useTrailSession();
   const openNow = useMemo(() => isOpenAt(poi, new Date()), [poi]);
   const hours = useMemo(() => hoursByDay(poi.openingHours), [poi.openingHours]);
@@ -156,7 +156,7 @@ function PoiDetail({
           <Text style={styles.title}>{poi.name}</Text>
           <Text style={styles.category}>{poi.categoryLabel}</Text>
           <View style={styles.badgeRow}>
-            <Badge icon="star" label={rating.toFixed(1)} tone="good" />
+            <Badge icon="star" label={rating} tone="good" />
             <Badge
               icon="time-outline"
               label={openNow ? 'Buka sekarang' : 'Tutup'}

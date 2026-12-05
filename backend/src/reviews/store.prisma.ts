@@ -6,6 +6,7 @@ import {
   type NewReviewInput,
   type PassportStampRecord,
   type PoiCatalogRecord,
+  type PoiRatingTotals,
   type ReviewRecord,
   type ReviewStore,
   type TrailRecord,
@@ -155,6 +156,15 @@ export class PrismaReviewStore implements ReviewStore {
       include: reviewInclude,
     });
     return row ? toReviewRecord(row) : null;
+  }
+
+  async ratingTotalsByPoi(): Promise<PoiRatingTotals[]> {
+    const rows = await this.db.review.groupBy({
+      by: ['poiId'],
+      _count: { _all: true },
+      _sum: { rating: true },
+    });
+    return rows.map((r) => ({ poiId: r.poiId, totalReviews: r._count._all, ratingSum: r._sum.rating ?? 0 }));
   }
 
   async listReviewsByPoi(poiId: string): Promise<ReviewRecord[]> {
