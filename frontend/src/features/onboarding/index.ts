@@ -1,6 +1,7 @@
 // PB01 & PB02 – Onboarding state, PermissionService, AppStateRepository, PreferenceRepository
 // Lihat docs/api/client-contracts.yaml (PB01_navigation, PB02_permissions_and_state).
 
+import { apiFetch, hasAuthToken } from '@/lib/api';
 import { fail, ok, type Result } from '@/lib/result';
 import { load, save } from '@/storage';
 import type { FoodType, TasteTag } from '@/types/content';
@@ -299,7 +300,66 @@ export const AppStateRepository = {
   },
 };
 
+// Preferensi yang tersimpan di HP tapi belum terkirim ke server (offline saat disimpan).
+const PREFERENCES_PENDING_KEY = 'manganyuk:preferences-pending';
+
+type ServerPreferences = Pick<UserPreferences, 'tasteTags' | 'foodTypes' | 'halalOnly'> & {
+  updatedAt: string;
+};
+
+async function pushPreferences(p: UserPreferences): Promise<boolean> {
+  try {
+    const res = await apiFetch('/auth/me/preferences', {
+      method: 'PUT',
+      body: { tasteTags: p.tasteTags, foodTypes: p.foodTypes, halalOnly: p.halalOnly },
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+/** Simpan lokal lalu kirim ke server bila login; gagal kirim → ditandai pending untuk sync(). */
+async function persistPreferences(prefs: UserPreferences): Promise<void> {
+  await save<UserPreferences>(STORAGE_KEYS.PREFERENCES, prefs);
+  if (!(await hasAuthToken())) return;
+  await save<boolean>(PREFERENCES_PENDING_KEY, !(await pushPreferences(prefs)));
+}
+
 export const PreferenceRepository = {
+  /**
+   * Menyelaraskan preferensi dengan server (dipanggil saat app dibuka dan setelah login).
+   * Ada perubahan lokal yang belum terkirim → kirim; selain itu → ambil versi server.
+   * Tanpa login atau saat offline, preferensi lokal dikembalikan apa adanya.
+   */
+  async sync(): Promise<Result<UserPreferences>> {
+    const local = await this.get();
+    if (!local.ok || !(await hasAuthToken())) return local;
+
+    if (await load<boolean>(PREFERENCES_PENDING_KEY, false)) {
+      if (await pushPreferences(local.data)) await save<boolean>(PREFERENCES_PENDING_KEY, false);
+      return local;
+    }
+
+    try {
+      const res = await apiFetch('/auth/me/preferences');
+      if (!res.ok) return local;
+      const server = (await res.json()) as ServerPreferences;
+      const isEmpty = server.tasteTags.length === 0 && server.foodTypes.length === 0 && !server.halalOnly;
+      const merged: UserPreferences = {
+        tasteTags: server.tasteTags,
+        foodTypes: server.foodTypes,
+        halalOnly: server.halalOnly,
+        skipped: isEmpty ? local.data.skipped : false,
+        updatedAt: server.updatedAt,
+      };
+      await save<UserPreferences>(STORAGE_KEYS.PREFERENCES, merged);
+      return ok(merged);
+    } catch {
+      return local;
+    }
+  },
+
   async get(): Promise<Result<UserPreferences>> {
     try {
       const prefs = await load<UserPreferences>(
@@ -322,7 +382,7 @@ export const PreferenceRepository = {
     },
   ): Promise<Result<void>> {
     try {
-      await save<UserPreferences>(STORAGE_KEYS.PREFERENCES, {
+      await persistPreferences({
         tasteTags: p.tasteTags,
         foodTypes: p.foodTypes,
         halalOnly: p.halalOnly ?? false,
@@ -337,7 +397,7 @@ export const PreferenceRepository = {
 
   async skip(): Promise<Result<void>> {
     try {
-      await save<UserPreferences>(STORAGE_KEYS.PREFERENCES, {
+      await persistPreferences({
         tasteTags: [],
         foodTypes: [],
         halalOnly: false,

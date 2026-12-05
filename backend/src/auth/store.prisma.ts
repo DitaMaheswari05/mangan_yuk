@@ -1,5 +1,12 @@
 import { Prisma, type PrismaClient } from '@prisma/client';
-import { EmailTakenError, type AuthStore, type NewRefreshToken, type UserRecord } from './store';
+import {
+  EmailTakenError,
+  type AuthStore,
+  type NewRefreshToken,
+  type PreferencesInput,
+  type PreferencesRecord,
+  type UserRecord,
+} from './store';
 
 const withProfile = { profile: { select: { displayName: true } } } as const;
 type UserRow = Prisma.UserGetPayload<{ include: typeof withProfile }>;
@@ -11,6 +18,16 @@ const toUser = (u: UserRow): UserRecord => ({
   displayName: u.profile?.displayName ?? '',
   emailVerified: u.emailVerified,
   createdAt: u.createdAt,
+});
+
+const prefsSelect = { preferredTastes: true, preferredFoodTypes: true, halalOnly: true, updatedAt: true } as const;
+type PrefsRow = Prisma.ProfileGetPayload<{ select: typeof prefsSelect }>;
+
+const toPreferences = (p: PrefsRow): PreferencesRecord => ({
+  tasteTags: p.preferredTastes,
+  foodTypes: p.preferredFoodTypes,
+  halalOnly: p.halalOnly,
+  updatedAt: p.updatedAt,
 });
 
 class LostRotationRace extends Error {}
@@ -51,8 +68,25 @@ export class PrismaAuthStore implements AuthStore {
     return (await this.findUserById(userId))!;
   }
 
+  async getPreferences(userId: string) {
+    return toPreferences(await this.db.profile.findUniqueOrThrow({ where: { id: userId }, select: prefsSelect }));
+  }
+
+  async updatePreferences(userId: string, prefs: PreferencesInput) {
+    const row = await this.db.profile.update({
+      where: { id: userId },
+      data: { preferredTastes: prefs.tasteTags, preferredFoodTypes: prefs.foodTypes, halalOnly: prefs.halalOnly },
+      select: prefsSelect,
+    });
+    return toPreferences(row);
+  }
+
   async deleteUser(userId: string, now: Date) {
     await this.db.$transaction([
+      // Konten buatan pengguna ikut dihapus agar ulasan & namanya tidak tampil lagi.
+      // review_menu_items terhapus lewat ON DELETE CASCADE.
+      this.db.review.deleteMany({ where: { userId } }),
+      this.db.passportStamp.deleteMany({ where: { userId } }),
       this.db.user.update({ where: { id: userId }, data: { deletedAt: now } }),
       this.db.refreshToken.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: now } }),
     ]);

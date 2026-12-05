@@ -29,9 +29,12 @@ export function mapApiErrorCode(code?: string): ErrorCode {
   }
 }
 
-export async function readApiError(res: Response): Promise<{ code: ErrorCode; message?: string }> {
+/** `serverCode` = kode asli backend (mis. TOKEN_INVALID), `code` = padanannya di sisi app. */
+export async function readApiError(
+  res: Response,
+): Promise<{ code: ErrorCode; serverCode?: string; message?: string }> {
   const body = (await res.json().catch(() => null)) as ApiErrorBody | null;
-  return { code: mapApiErrorCode(body?.error?.code), message: body?.error?.message };
+  return { code: mapApiErrorCode(body?.error?.code), serverCode: body?.error?.code, message: body?.error?.message };
 }
 
 export async function hasAuthToken(): Promise<boolean> {

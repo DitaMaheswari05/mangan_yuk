@@ -4,7 +4,7 @@ import type { Config } from '../config';
 import { ApiError } from '../errors';
 import type { Mailer } from '../mailer';
 import { RateLimiter } from './rateLimit';
-import { EmailTakenError, type AuthStore, type UserRecord } from './store';
+import { EmailTakenError, type AuthStore, type PreferencesInput, type PreferencesRecord, type UserRecord } from './store';
 import { generateOpaqueToken, hashToken, signAccessToken, verifyAccessToken } from './tokens';
 
 const MIN = 60_000;
@@ -37,6 +37,13 @@ export const toPublicUser = (u: UserRecord): PublicUser => ({
   displayName: u.displayName,
   emailVerified: u.emailVerified,
   createdAt: u.createdAt.toISOString(),
+});
+
+const toPublicPreferences = (p: PreferencesRecord) => ({
+  tasteTags: p.tasteTags,
+  foodTypes: p.foodTypes,
+  halalOnly: p.halalOnly,
+  updatedAt: p.updatedAt.toISOString(),
 });
 
 export class AuthService {
@@ -152,6 +159,16 @@ export class AuthService {
   // AUTH-06
   async updateMe(userId: string, displayName: string) {
     return toPublicUser(await this.store.updateDisplayName(userId, displayName));
+  }
+
+  // AUTH-10
+  async getPreferences(userId: string) {
+    return toPublicPreferences(await this.store.getPreferences(userId));
+  }
+
+  // AUTH-11 — ganti seluruh preferensi (PUT).
+  async updatePreferences(userId: string, prefs: PreferencesInput) {
+    return toPublicPreferences(await this.store.updatePreferences(userId, prefs, this.now()));
   }
 
   // AUTH-07 — dari sisi klien selalu sukses (anti-enumerasi).

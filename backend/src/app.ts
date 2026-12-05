@@ -33,7 +33,7 @@ export function createApp({
         if (allowed.includes(origin)) return callback(null, true);
         return callback(new ApiError('VALIDATION_ERROR', [{ field: 'origin', rule: 'cors' }]));
       },
-      methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
+      methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
       allowedHeaders: ['Content-Type', 'Authorization'],
       credentials: true,
       maxAge: 86400,

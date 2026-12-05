@@ -27,17 +27,32 @@ type AuthResponse = {
   tokens: { accessToken: string; refreshToken: string };
 };
 
-async function request(path: string, body: unknown, fallbackMessage: string): Promise<AuthResponse> {
+/**
+ * Kirim request dan lempar AuthError bila gagal. `messages` mengganti pesan server untuk
+ * kode error mentah (mis. TOKEN_INVALID) yang tidak cocok ditampilkan apa adanya.
+ */
+async function send(
+  path: string,
+  init: { method: string; body?: unknown },
+  fallbackMessage: string,
+  messages: Record<string, string> = {},
+): Promise<Response> {
   let res: Response;
   try {
-    res = await apiFetch(path, { method: 'POST', body });
+    res = await apiFetch(path, init);
   } catch {
     throw new AuthError('NETWORK_ERROR', NETWORK_MESSAGE);
   }
   if (!res.ok) {
-    const { code, message } = await readApiError(res);
-    throw new AuthError(code, message ?? fallbackMessage);
+    const { code, serverCode, message } = await readApiError(res);
+    const override = serverCode ? messages[serverCode] : undefined;
+    throw new AuthError(code, override ?? message ?? fallbackMessage);
   }
+  return res;
+}
+
+async function request(path: string, body: unknown, fallbackMessage: string): Promise<AuthResponse> {
+  const res = await send(path, { method: 'POST', body }, fallbackMessage);
   return (await res.json()) as AuthResponse;
 }
 
@@ -128,6 +143,21 @@ export const AuthService = {
       'Gagal mendaftar. Silakan coba lagi.',
     );
     return persistSession(data, true);
+  },
+
+  /**
+   * Menghapus akun di server (`DELETE /v1/auth/me`), lalu sesi lokal.
+   * Data lokal lain (paspor, preferensi) dibersihkan pemanggil lewat clearAllUserData.
+   */
+  async deleteAccount(password: string): Promise<void> {
+    await send(
+      '/auth/me',
+      { method: 'DELETE', body: { password } },
+      'Gagal menghapus akun. Silakan coba lagi.',
+      { INVALID_CREDENTIALS: 'Kata sandi salah.' },
+    );
+    await clearSession();
+    notifyAccountChanged();
   },
 
   /**

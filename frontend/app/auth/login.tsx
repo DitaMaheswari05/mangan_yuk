@@ -16,6 +16,7 @@ import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { fontFamily } from '@/constants/theme';
 import { AuthError, AuthService } from '@/features/auth';
+import { PreferenceRepository } from '@/features/onboarding';
 import { useAppStore } from '@/store/useAppStore';
 import { AppDialog, type DialogButton } from '@/components/ui/AppDialog';
 
@@ -65,6 +66,7 @@ export default function LoginScreen() {
   };
 
   const setUser = useAppStore((s) => s.setUser);
+  const setPreferences = useAppStore((s) => s.setPreferences);
   const onboarded = useAppStore((s) => s.onboarded);
 
   useEffect(() => {
@@ -94,6 +96,9 @@ export default function LoginScreen() {
         rememberMe,
       });
       setUser(session.user);
+      // Preferensi milik akun ini (bukan sisa akun sebelumnya di perangkat yang sama).
+      const prefs = await PreferenceRepository.sync();
+      if (prefs.ok) setPreferences(prefs.data);
       showPopup(
         'Selamat Datang!',
         `Senang melihatmu kembali, ${session.user.displayName}. Siap menjelajah kuliner?`,
@@ -119,14 +124,6 @@ export default function LoginScreen() {
     } finally {
       setLoading(false);
     }
-  };
-
-  const handleForgotPassword = () => {
-    showPopup(
-      'Lupa Kata Sandi',
-      'Fitur pemulihan kata sandi melalui email akan tersedia pada pembaruan mendatang.',
-      'info',
-    );
   };
 
   return (
@@ -198,7 +195,7 @@ export default function LoginScreen() {
               </View>
             </View>
 
-            {/* Remember & Forgot Password Link */}
+            {/* Remember Me */}
             <View style={styles.linkRow}>
               <Pressable
                 style={styles.rememberRow}
@@ -212,9 +209,6 @@ export default function LoginScreen() {
                 <Text style={styles.rememberText}>Ingat saya</Text>
               </Pressable>
 
-              <Pressable onPress={handleForgotPassword} hitSlop={6}>
-                <Text style={styles.forgotText}>Lupa kata sandi?</Text>
-              </Pressable>
             </View>
           </View>
 
@@ -357,11 +351,6 @@ const styles = StyleSheet.create({
     fontFamily: fontFamily.regular,
     fontSize: 14,
     color: '#6C7278',
-  },
-  forgotText: {
-    fontFamily: fontFamily.medium,
-    fontSize: 14,
-    color: '#FF8316',
   },
   primaryButton: {
     width: '100%',

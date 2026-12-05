@@ -54,6 +54,14 @@ export function authRouter(auth: AuthService): Router {
     res.status(204).end();
   });
 
+  r.get('/me/preferences', requireAuth, async (req, res) => {
+    res.json(await auth.getPreferences(req.userId!));
+  });
+
+  r.put('/me/preferences', requireAuth, async (req, res) => {
+    res.json(await auth.updatePreferences(req.userId!, v.parse(v.preferencesBody, req.body)));
+  });
+
   r.post('/password/forgot', async (req, res) => {
     await auth.forgotPassword(v.parse(v.forgotBody, req.body).email);
     res.status(202).end();

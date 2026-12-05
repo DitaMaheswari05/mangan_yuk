@@ -1,6 +1,14 @@
 // AuthStore di memori untuk test. Perilakunya mengikuti store.prisma.ts.
 import { randomUUID } from 'node:crypto';
-import { EmailTakenError, type AuthStore, type NewRefreshToken, type RefreshTokenRecord, type UserRecord } from './store';
+import {
+  EmailTakenError,
+  type AuthStore,
+  type NewRefreshToken,
+  type PreferencesInput,
+  type PreferencesRecord,
+  type RefreshTokenRecord,
+  type UserRecord,
+} from './store';
 
 type User = UserRecord & { deletedAt: Date | null };
 type Refresh = RefreshTokenRecord & { tokenHash: string };
@@ -10,6 +18,7 @@ export class MemoryAuthStore implements AuthStore {
   users: User[] = [];
   refreshTokens: Refresh[] = [];
   resetTokens: Reset[] = [];
+  preferences = new Map<string, PreferencesRecord>();
 
   private active = (u: User | undefined) => (u && !u.deletedAt ? { ...u } : null);
 
@@ -32,6 +41,18 @@ export class MemoryAuthStore implements AuthStore {
     const u = this.users.find((x) => x.id === userId)!;
     u.displayName = displayName;
     return { ...u };
+  }
+
+  async getPreferences(userId: string) {
+    const p = this.preferences.get(userId);
+    const createdAt = this.users.find((u) => u.id === userId)!.createdAt;
+    return p ? { ...p } : { tasteTags: [], foodTypes: [], halalOnly: false, updatedAt: createdAt };
+  }
+
+  async updatePreferences(userId: string, prefs: PreferencesInput, now: Date) {
+    const record = { ...prefs, updatedAt: now };
+    this.preferences.set(userId, record);
+    return { ...record };
   }
 
   async deleteUser(userId: string, now: Date) {

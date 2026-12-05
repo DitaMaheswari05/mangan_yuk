@@ -62,7 +62,8 @@ export const useAppStore = create<AppState>((set, get) => ({
     const [obRes, permRes, prefRes, walkModeActive, session] = await Promise.all([
       AppStateRepository.getOnboarding(),
       AppStateRepository.getPermissions(),
-      PreferenceRepository.get(),
+      // Tanpa sesi login, sync() hanya membaca preferensi lokal.
+      PreferenceRepository.sync(),
       WalkModeService.hydrateWalkMode(),
       AuthService.getStoredSession(),
     ]);

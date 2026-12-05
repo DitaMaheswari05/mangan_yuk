@@ -2,6 +2,7 @@
 // dibentuk { field, rule } tanpa menerjemahkan pesan zod.
 import { z } from 'zod';
 import { ApiError } from '../errors';
+import { FOOD_TYPES, TASTE_TAGS } from './store';
 
 const str = () => z.string({ required_error: 'required', invalid_type_error: 'type' });
 
@@ -30,6 +31,20 @@ export const refreshBody = z.object({ refreshToken: token });
 export const updateMeBody = z.object({ displayName });
 export const forgotBody = z.object({ email });
 export const resetBody = z.object({ token, newPassword });
+const uniqueList = <T extends [string, ...string[]]>(values: T) =>
+  z
+    .array(z.enum(values, { errorMap: (i) => ({ message: i.code === 'invalid_enum_value' ? 'enum' : 'type' }) }), {
+      required_error: 'required',
+      invalid_type_error: 'type',
+    })
+    .max(values.length, 'maxItems')
+    .transform((items) => Array.from(new Set(items)));
+
+export const preferencesBody = z.object({
+  tasteTags: uniqueList([...TASTE_TAGS]),
+  foodTypes: uniqueList([...FOOD_TYPES]),
+  halalOnly: z.boolean({ required_error: 'required', invalid_type_error: 'type' }),
+});
 export const deleteMeBody = z.object({ password: anyPassword });
 
 export function parse<T extends z.ZodTypeAny>(schema: T, body: unknown): z.infer<T> {

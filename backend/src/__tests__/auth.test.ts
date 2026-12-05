@@ -228,3 +228,40 @@ it('endpoint tak dikenal → 404 NOT_FOUND dengan format error seragam', async (
   const res = await api.get('/v1/nope').expect(404);
   expect(res.body).toEqual({ error: { code: 'NOT_FOUND', message: expect.any(String), details: [] } });
 });
+
+describe('AUTH-10/11 preferensi rasa', () => {
+  const prefs = { tasteTags: ['pedas', 'gurih', 'pedas'], foodTypes: ['makanan'], halalOnly: true };
+
+  it('GET default kosong untuk akun baru', async () => {
+    const { tokens } = (await register()).body;
+    const res = await api.get('/v1/auth/me/preferences').set(bearer(tokens.accessToken)).expect(200);
+    expect(res.body).toMatchObject({ tasteTags: [], foodTypes: [], halalOnly: false });
+  });
+
+  it('PUT menyimpan (tanpa duplikat) lalu GET mengembalikan nilai yang sama', async () => {
+    const { tokens } = (await register()).body;
+    const put = await api.put('/v1/auth/me/preferences').set(bearer(tokens.accessToken)).send(prefs).expect(200);
+    expect(put.body).toMatchObject({ tasteTags: ['pedas', 'gurih'], foodTypes: ['makanan'], halalOnly: true });
+    const get = await api.get('/v1/auth/me/preferences').set(bearer(tokens.accessToken)).expect(200);
+    expect(get.body).toEqual(put.body);
+  });
+
+  it('400 untuk nilai di luar enum', async () => {
+    const { tokens } = (await register()).body;
+    const res = await api
+      .put('/v1/auth/me/preferences')
+      .set(bearer(tokens.accessToken))
+      .send({ tasteTags: ['asam'], foodTypes: [], halalOnly: 'ya' })
+      .expect(400);
+    expect(res.body.error.details).toEqual(
+      expect.arrayContaining([
+        { field: 'tasteTags.0', rule: 'enum' },
+        { field: 'halalOnly', rule: 'type' },
+      ]),
+    );
+  });
+
+  it('401 tanpa token', async () => {
+    await api.get('/v1/auth/me/preferences').expect(401);
+  });
+});

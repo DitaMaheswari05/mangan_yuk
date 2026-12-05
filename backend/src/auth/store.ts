@@ -28,6 +28,19 @@ export interface NewRefreshToken {
   expiresAt: Date;
 }
 
+export const TASTE_TAGS = ['pedas', 'manis', 'gurih', 'segar', 'aromatik'] as const;
+export const FOOD_TYPES = ['makanan', 'minuman', 'jajanan'] as const;
+
+/** Preferensi rasa pengguna (kolom preferred_* dan halal_only di tabel profiles). */
+export interface PreferencesRecord {
+  tasteTags: (typeof TASTE_TAGS)[number][];
+  foodTypes: (typeof FOOD_TYPES)[number][];
+  halalOnly: boolean;
+  updatedAt: Date;
+}
+
+export type PreferencesInput = Omit<PreferencesRecord, 'updatedAt'>;
+
 export class EmailTakenError extends Error {}
 
 export interface AuthStore {
@@ -37,7 +50,9 @@ export interface AuthStore {
   /** Melempar EmailTakenError jika email sudah dipakai akun aktif. */
   createUser(input: { email: string; passwordHash: string; displayName: string }): Promise<UserRecord>;
   updateDisplayName(userId: string, displayName: string): Promise<UserRecord>;
-  /** Soft delete + revoke semua refresh token. */
+  getPreferences(userId: string): Promise<PreferencesRecord>;
+  updatePreferences(userId: string, prefs: PreferencesInput, now: Date): Promise<PreferencesRecord>;
+  /** Soft delete + revoke semua refresh token + hapus ulasan & stempel paspor milik user. */
   deleteUser(userId: string, now: Date): Promise<void>;
 
   createRefreshToken(t: NewRefreshToken): Promise<void>;

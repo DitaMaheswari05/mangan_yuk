@@ -16,7 +16,7 @@ import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { fontFamily } from '@/constants/theme';
 import { AuthError, AuthService } from '@/features/auth';
-import { AppStateRepository } from '@/features/onboarding';
+import { AppStateRepository, PreferenceRepository } from '@/features/onboarding';
 import { useAppStore } from '@/store/useAppStore';
 import { AppDialog, type DialogButton } from '@/components/ui/AppDialog';
 
@@ -68,6 +68,7 @@ export default function RegisterScreen() {
   };
 
   const setUser = useAppStore((s) => s.setUser);
+  const setPreferences = useAppStore((s) => s.setPreferences);
   const setOnboarded = useAppStore((s) => s.setOnboarded);
   const setOnboardingStep = useAppStore((s) => s.setOnboardingStep);
 
@@ -102,6 +103,9 @@ export default function RegisterScreen() {
       setOnboarded(false);
       setOnboardingStep('intro');
       setUser(session.user);
+      // Preferensi milik akun ini (bukan sisa akun sebelumnya di perangkat yang sama).
+      const prefs = await PreferenceRepository.sync();
+      if (prefs.ok) setPreferences(prefs.data);
 
       showPopup(
         'Pendaftaran Berhasil!',

@@ -19,6 +19,7 @@ import { getPois } from '@/features/poi';
 import { INITIAL_PASSPORT_STATE, PassportClient, type PassportState } from '@/features/passport';
 import { useAppStore } from '@/store/useAppStore';
 import { AppDialog, type DialogButton } from '@/components/ui/AppDialog';
+import { DeleteAccountModal } from '@/components/ui/DeleteAccountModal';
 import { EditPreferenceModal } from '@/components/ui/EditPreferenceModal';
 import { SettingsModal } from '@/components/ui/SettingsModal';
 
@@ -33,6 +34,7 @@ export default function ProfileScreen() {
   const [passport, setPassport] = useState<PassportState>(INITIAL_PASSPORT_STATE);
   const [editPreferenceVisible, setEditPreferenceVisible] = useState(false);
   const [settingsModalVisible, setSettingsModalVisible] = useState(false);
+  const [deleteAccountVisible, setDeleteAccountVisible] = useState(false);
   const pois = useMemo(() => getPois(), []);
 
   // Custom Dialog State
@@ -115,39 +117,27 @@ export default function ProfileScreen() {
     );
   };
 
-  const handleClearData = () => {
-    showPopup(
-      'Hapus Data & Reset Akun',
-      'Tindakan ini akan menghapus seluruh riwayat stempel paspor kuliner, kunjungan, preferensi selera, dan sesi lokal dari perangkat ini.\n\nTindakan ini tidak dapat dibatalkan. Lanjutkan?',
-      'warning',
-      [
-        { text: 'Batal', style: 'cancel', onPress: closePopup },
-        {
-          text: 'Hapus Semua Data',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await ExploreModeController.stop();
-              await clearAllUserData();
-              setUser(null);
-              setOnboarded(false);
-              setOnboardingStep('intro');
-              showPopup('Selesai', 'Seluruh data pengguna dan sesi lokal telah dibersihkan.', 'success', [
-                {
-                  text: 'OK',
-                  onPress: () => {
-                    closePopup();
-                    router.replace('/auth/login');
-                  },
-                },
-              ]);
-            } catch {
-              showPopup('Gagal', 'Terjadi kesalahan saat menghapus data.', 'error');
-            }
-          },
+  // Dipanggil setelah akun terhapus di server: bersihkan sisa data lokal di perangkat.
+  const handleAccountDeleted = async () => {
+    setDeleteAccountVisible(false);
+    try {
+      await ExploreModeController.stop();
+    } catch {
+      // abaikan: mode jelajah mungkin tidak aktif
+    }
+    await clearAllUserData();
+    setUser(null);
+    setOnboarded(false);
+    setOnboardingStep('intro');
+    showPopup('Akun Dihapus', 'Akunmu telah dihapus. Terima kasih sudah menjelajah bersama ManganYuk.', 'success', [
+      {
+        text: 'OK',
+        onPress: () => {
+          closePopup();
+          router.replace('/auth/login');
         },
-      ],
-    );
+      },
+    ]);
   };
 
   // Label chips helper
@@ -309,7 +299,7 @@ export default function ProfileScreen() {
           )}
         </View>
 
-        {/* Action Buttons: Pengaturan & Keluar Akun */}
+        {/* Action Buttons: Pengaturan, Keluar Akun & Hapus Akun */}
         <View style={styles.actionButtonsContainer}>
           <Pressable
             style={styles.settingButton}
@@ -324,6 +314,14 @@ export default function ProfileScreen() {
           <Pressable style={styles.logoutButton} onPress={handleLogout}>
             <Ionicons name="log-out-outline" size={20} color="#FF8316" />
             <Text style={styles.logoutButtonText}>Keluar Akun</Text>
+          </Pressable>
+
+          <Pressable
+            style={styles.resetButton}
+            onPress={() => setDeleteAccountVisible(true)}
+            accessibilityRole="button"
+          >
+            <Text style={styles.resetButtonText}>Hapus Akun</Text>
           </Pressable>
         </View>
       </ScrollView>
@@ -345,6 +343,12 @@ export default function ProfileScreen() {
         onSaved={() => {
           showPopup('Tersimpan', 'Preferensi kulinermu berhasil diperbarui!', 'success');
         }}
+      />
+
+      <DeleteAccountModal
+        visible={deleteAccountVisible}
+        onClose={() => setDeleteAccountVisible(false)}
+        onDeleted={() => void handleAccountDeleted()}
       />
 
       {/* Settings Modal (Notifikasi & Lokasi) */}
