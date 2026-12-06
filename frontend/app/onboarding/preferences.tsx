@@ -1,9 +1,14 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { OnboardingScaffold } from '@/components/ui/OnboardingScaffold';
 import { colors, typography } from '@/constants/theme';
-import { AppStateRepository, PreferenceRepository } from '@/features/onboarding';
+import {
+  AppStateRepository,
+  PermissionService,
+  PreferenceRepository,
+} from '@/features/onboarding';
+import { AppSettingsRepository } from '@/features/settings';
 import { useAppStore } from '@/store/useAppStore';
 import { FOOD_TYPES, TASTE_TAGS, type FoodType, type TasteTag } from '@/types/content';
 
@@ -25,28 +30,17 @@ const FOOD_TYPE_LABELS: Record<FoodType, string> = {
 
 export default function PreferencesScreen() {
   const router = useRouter();
-  const [selectedTastes, setSelectedTastes] = useState<TasteTag[]>(['manis', 'gurih']);
-  const [selectedFoodTypes, setSelectedFoodTypes] = useState<FoodType[]>(['makanan']);
+  const [selectedTastes, setSelectedTastes] = useState<TasteTag[]>([]);
+  const [selectedFoodTypes, setSelectedFoodTypes] = useState<FoodType[]>([]);
   const [halalOnly, setHalalOnly] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const setOnboarded = useAppStore((s) => s.setOnboarded);
   const setOnboardingStep = useAppStore((s) => s.setOnboardingStep);
+  const setPermissions = useAppStore((s) => s.setPermissions);
   const setPreferences = useAppStore((s) => s.setPreferences);
 
-  useEffect(() => {
-    let mounted = true;
-    PreferenceRepository.get().then((res) => {
-      if (mounted && res.ok) {
-        if (res.data.tasteTags.length > 0) setSelectedTastes(res.data.tasteTags);
-        if (res.data.foodTypes.length > 0) setSelectedFoodTypes(res.data.foodTypes);
-        setHalalOnly(Boolean(res.data.halalOnly));
-      }
-    });
-    return () => {
-      mounted = false;
-    };
-  }, []);
+  const canFinish = selectedTastes.length > 0 && selectedFoodTypes.length > 0;
 
   const toggleTaste = (tag: TasteTag) => {
     setSelectedTastes((prev) =>
@@ -67,28 +61,46 @@ export default function PreferencesScreen() {
   };
 
   const handleFinish = async () => {
+    if (!canFinish) return;
     setSaving(true);
     try {
+      const [locationStatus, notificationStatus] = await Promise.all([
+        PermissionService.getLocationStatus(),
+        PermissionService.getNotificationStatus(),
+      ]);
+      await AppStateRepository.savePermissions({
+        locationForeground: locationStatus,
+        notification: notificationStatus,
+      });
+      setPermissions({
+        locationForeground: locationStatus,
+        notification: notificationStatus,
+      });
+
+      if (locationStatus !== 'granted') {
+        await AppStateRepository.setOnboardingStep('locationDenied');
+        setOnboardingStep('locationDenied');
+        router.replace('/onboarding/no-location');
+        return;
+      }
+
+      if (notificationStatus !== 'granted') {
+        await AppStateRepository.setOnboardingStep('notificationDenied');
+        setOnboardingStep('notificationDenied');
+        router.replace('/onboarding/no-notification');
+        return;
+      }
+
+      await AppSettingsRepository.update({
+        locationEnabled: true,
+        notificationsEnabled: true,
+      });
       await PreferenceRepository.save({
         tasteTags: selectedTastes,
         foodTypes: selectedFoodTypes,
         halalOnly,
         skipped: false,
       });
-      const prefRes = await PreferenceRepository.get();
-      if (prefRes.ok) setPreferences(prefRes.data);
-      await AppStateRepository.completeOnboarding();
-      setOnboarded(true);
-      router.replace('/(tabs)');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleSkip = async () => {
-    setSaving(true);
-    try {
-      await PreferenceRepository.skip();
       const prefRes = await PreferenceRepository.get();
       if (prefRes.ok) setPreferences(prefRes.data);
       await AppStateRepository.completeOnboarding();
@@ -107,15 +119,21 @@ export default function PreferencesScreen() {
       subtitle="Pilih cita rasa dan jenis hidangan favoritmu agar rekomendasi tenant dan rute kuliner makin pas."
       illustration={preferencesIllustration}
       onBack={handleBack}
-      onSkip={handleSkip}
       primaryLabel="Mulai Sekarang"
       onPrimaryPress={handleFinish}
       primaryLoading={saving}
-      secondaryLabel="Lewati & Lihat Semua"
-      onSecondaryPress={handleSkip}
+      primaryDisabled={!canFinish}
+      footerHint={
+        !canFinish
+          ? 'Pilih minimal 1 preferensi rasa dan 1 jenis makanan untuk melanjutkan.'
+          : undefined
+      }
     >
       <View style={styles.sectionBlock}>
-        <Text style={styles.sectionLabel}>Preferensi Rasa</Text>
+        <View style={styles.sectionHeaderRow}>
+          <Text style={styles.sectionLabel}>Preferensi Rasa</Text>
+          <Text style={styles.requiredHint}>Wajib · min. 1</Text>
+        </View>
         <View style={styles.chipRow}>
           {TASTE_TAGS.map((tag) => {
             const active = selectedTastes.includes(tag);
@@ -142,7 +160,10 @@ export default function PreferencesScreen() {
       </View>
 
       <View style={styles.sectionBlock}>
-        <Text style={styles.sectionLabel}>Jenis Makanan</Text>
+        <View style={styles.sectionHeaderRow}>
+          <Text style={styles.sectionLabel}>Jenis Makanan</Text>
+          <Text style={styles.requiredHint}>Wajib · min. 1</Text>
+        </View>
         <View style={styles.chipRow}>
           {FOOD_TYPES.map((ft) => {
             const active = selectedFoodTypes.includes(ft);
@@ -190,9 +211,19 @@ const styles = StyleSheet.create({
   sectionBlock: {
     gap: 8,
   },
+  sectionHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
   sectionLabel: {
     ...typography.textSmMedium,
     color: colors.onSurface,
+  },
+  requiredHint: {
+    ...typography.textXsRegular,
+    color: colors.primary,
   },
   chipRow: {
     flexDirection: 'row',

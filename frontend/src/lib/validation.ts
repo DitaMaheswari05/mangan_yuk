@@ -10,7 +10,7 @@ const ALLOWED_INTERNAL_ROUTE_PATTERNS = [
   /^\/poi\/P[0-9]{2}$/i,
   /^\/navigate\/P[0-9]{2}$/i,
   /^\/trail\/(itinerary|planner|summary)$/,
-  /^\/onboarding\/(welcome|location|no-location|notification|preferences)$/,
+  /^\/onboarding\/(welcome|location|no-location|notification|no-notification|preferences)$/,
   /^\/auth\/(login|register)$/,
   /^\/passport$/,
 ];

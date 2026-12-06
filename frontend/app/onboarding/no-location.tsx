@@ -1,9 +1,10 @@
-import React, { useEffect } from 'react';
+import React, { useCallback, useEffect, useRef } from 'react';
 import { AppState, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { OnboardingScaffold } from '@/components/ui/OnboardingScaffold';
 import { colors, typography } from '@/constants/theme';
 import { AppStateRepository, PermissionService } from '@/features/onboarding';
+import { AppSettingsRepository } from '@/features/settings';
 import { useAppStore } from '@/store/useAppStore';
 
 const locationIllustration = require('../../assets/images/rocket.png');
@@ -12,22 +13,31 @@ export default function NoLocationScreen() {
   const router = useRouter();
   const setOnboardingStep = useAppStore((s) => s.setOnboardingStep);
   const setPermissions = useAppStore((s) => s.setPermissions);
+  const advancingRef = useRef(false);
+
+  const checkAndAdvance = useCallback(async () => {
+    if (advancingRef.current) return;
+    const status = await PermissionService.getLocationStatus();
+    if (status === 'granted') {
+      advancingRef.current = true;
+      await AppStateRepository.savePermissions({ locationForeground: 'granted' });
+      setPermissions({ locationForeground: 'granted' });
+      await AppSettingsRepository.update({ locationEnabled: true });
+      await AppStateRepository.setOnboardingStep('notification');
+      setOnboardingStep('notification');
+      router.replace('/onboarding/notification');
+    }
+  }, [router, setOnboardingStep, setPermissions]);
 
   useEffect(() => {
-    const sub = AppState.addEventListener('change', async (state) => {
+    void checkAndAdvance();
+    const sub = AppState.addEventListener('change', (state) => {
       if (state === 'active') {
-        const status = await PermissionService.getLocationStatus();
-        if (status === 'granted') {
-          await AppStateRepository.savePermissions({ locationForeground: 'granted' });
-          setPermissions({ locationForeground: 'granted' });
-          await AppStateRepository.setOnboardingStep('notification');
-          setOnboardingStep('notification');
-          router.replace('/onboarding/notification');
-        }
+        void checkAndAdvance();
       }
     });
     return () => sub.remove();
-  }, [router, setOnboardingStep, setPermissions]);
+  }, [checkAndAdvance]);
 
   const handleBack = async () => {
     await AppStateRepository.setOnboardingStep('locationRationale');
@@ -39,41 +49,31 @@ export default function NoLocationScreen() {
     await PermissionService.openAppSettings();
   };
 
-  const handleContinueWithoutLocation = async () => {
-    await AppStateRepository.savePermissions({ locationForeground: 'denied' });
-    setPermissions({ locationForeground: 'denied' });
-    await AppStateRepository.setOnboardingStep('notification');
-    setOnboardingStep('notification');
-    router.push('/onboarding/notification');
-  };
-
   return (
     <OnboardingScaffold
       stepIndex={2}
       title="Lokasi Belum"
       titleAccent="Diaktifkan"
-      subtitle="Tanpa izin lokasi, fitur deteksi otomatis saat mendekati tenant (Mode Jelajah) tidak dapat berjalan."
+      subtitle="Mangan Yuk membutuhkan izin lokasi aktif agar peta interaktif, Mode Jelajah, dan navigasi kuliner dapat berjalan."
       illustration={locationIllustration}
       illustrationVariant="error"
       onBack={handleBack}
       primaryLabel="Buka Pengaturan"
       onPrimaryPress={handleOpenSettings}
-      secondaryLabel="Lanjut tanpa Lokasi"
-      onSecondaryPress={handleContinueWithoutLocation}
     >
       <View style={styles.warningBanner}>
-        <Text style={styles.warningTitle}>Apa yang tetap bisa kamu lakukan?</Text>
+        <Text style={styles.warningTitle}>Kenapa izin lokasi wajib aktif?</Text>
         <Text style={styles.warningText}>
-          • Menjelajahi seluruh daftar tenant dan menu di Sudirman Street Food.{'\n'}
-          • Membaca cerita kuliner dan memutar audio narasi secara manual.{'\n'}
-          • Menyusun rencana rute kuliner (Trail Planner) kapan saja.
+          • Menampilkan posisimu secara akurat di peta Sudirman Street Food.{'\n'}
+          • Mendeteksi otomatis saat kamu mendekati tenant di Mode Jelajah.{'\n'}
+          • Memandu arah jalan kaki menuju gerai kuliner pilihanmu.
         </Text>
       </View>
 
       <View style={styles.noteCard}>
-        <Text style={styles.noteLabel}>Tips</Text>
+        <Text style={styles.noteLabel}>Cara Mengaktifkan</Text>
         <Text style={styles.noteDescription}>
-          Kamu selalu bisa mengaktifkan izin lokasi belakangan melalui menu Pengaturan untuk menikmati Mode Jelajah penuh.
+          Tekan Buka Pengaturan di bawah, pilih Izin lalu Lokasi, kemudian izinkan akses lokasi untuk Mangan Yuk. Setelah aktif, kamu akan otomatis lanjut ke langkah berikutnya.
         </Text>
       </View>
     </OnboardingScaffold>

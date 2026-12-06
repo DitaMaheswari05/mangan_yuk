@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { OnboardingScaffold } from '@/components/ui/OnboardingScaffold';
 import { colors, typography } from '@/constants/theme';
 import { AppStateRepository, PermissionService } from '@/features/onboarding';
+import { AppSettingsRepository } from '@/features/settings';
 import { useAppStore } from '@/store/useAppStore';
 
 const locationIllustration = require('../../assets/images/rocket.png');
@@ -44,6 +45,7 @@ export default function LocationScreen() {
       setPermissions({ locationForeground: status });
 
       if (status === 'granted') {
+        await AppSettingsRepository.update({ locationEnabled: true });
         await AppStateRepository.setOnboardingStep('notification');
         setOnboardingStep('notification');
         router.push('/onboarding/notification');
@@ -57,14 +59,6 @@ export default function LocationScreen() {
     }
   };
 
-  const handleSkipLocation = async () => {
-    await AppStateRepository.savePermissions({ locationForeground: 'denied' });
-    setPermissions({ locationForeground: 'denied' });
-    await AppStateRepository.setOnboardingStep('locationDenied');
-    setOnboardingStep('locationDenied');
-    router.push('/onboarding/no-location');
-  };
-
   return (
     <OnboardingScaffold
       stepIndex={2}
@@ -76,8 +70,6 @@ export default function LocationScreen() {
       primaryLabel="Izinkan Lokasi"
       onPrimaryPress={handleAllowLocation}
       primaryLoading={loading}
-      secondaryLabel="Nanti Saja"
-      onSecondaryPress={handleSkipLocation}
     >
       <View style={styles.reasonCard}>
         <Text style={styles.reasonHeader}>Kenapa lokasi dibutuhkan?</Text>

@@ -52,6 +52,7 @@ describe('Kategori 1: Alur Navigasi Onboarding (stepToHref)', () => {
     expect(stepToHref('locationRationale')).toBe('/onboarding/location');
     expect(stepToHref('locationDenied')).toBe('/onboarding/no-location');
     expect(stepToHref('notification')).toBe('/onboarding/notification');
+    expect(stepToHref('notificationDenied')).toBe('/onboarding/no-notification');
     expect(stepToHref('preference')).toBe('/onboarding/preferences');
   });
 });

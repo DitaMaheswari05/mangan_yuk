@@ -1,10 +1,11 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Animated, Image, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { OnboardingScaffold } from '@/components/ui/OnboardingScaffold';
-import { colors, fontFamily, typography } from '@/constants/theme';
+import { fontFamily } from '@/constants/theme';
 import { AppStateRepository, PermissionService } from '@/features/onboarding';
+import { AppSettingsRepository } from '@/features/settings';
 import { useAppStore } from '@/store/useAppStore';
 
 const notificationIllustration = require('../../assets/images/person.png');
@@ -16,9 +17,10 @@ export default function NotificationScreen() {
   const setOnboardingStep = useAppStore((s) => s.setOnboardingStep);
   const setPermissions = useAppStore((s) => s.setPermissions);
 
-  const bounceAnim = useRef(new Animated.Value(0)).current;
+  const [bounceAnim] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
+    let loop: Animated.CompositeAnimation | null = null;
     const enterAnimation = Animated.spring(bounceAnim, {
       toValue: 1,
       friction: 4,
@@ -27,7 +29,7 @@ export default function NotificationScreen() {
     });
 
     enterAnimation.start(() => {
-      const loop = Animated.loop(
+      loop = Animated.loop(
         Animated.sequence([
           Animated.delay(2200),
           Animated.timing(bounceAnim, {
@@ -45,6 +47,11 @@ export default function NotificationScreen() {
       );
       loop.start();
     });
+
+    return () => {
+      enterAnimation.stop();
+      loop?.stop();
+    };
   }, [bounceAnim]);
 
   const handleBack = async () => {
@@ -66,16 +73,18 @@ export default function NotificationScreen() {
       const status = res.ok ? res.data : 'denied';
       await AppStateRepository.savePermissions({ notification: status });
       setPermissions({ notification: status });
-      await advanceToPreferences();
+
+      if (status === 'granted') {
+        await AppSettingsRepository.update({ notificationsEnabled: true });
+        await advanceToPreferences();
+      } else {
+        await AppStateRepository.setOnboardingStep('notificationDenied');
+        setOnboardingStep('notificationDenied');
+        router.push('/onboarding/no-notification');
+      }
     } finally {
       setLoading(false);
     }
-  };
-
-  const handleSkipNotification = async () => {
-    await AppStateRepository.savePermissions({ notification: 'denied' });
-    setPermissions({ notification: 'denied' });
-    await advanceToPreferences();
   };
 
   return (
@@ -86,68 +95,73 @@ export default function NotificationScreen() {
       subtitle="Dapatkan notifikasi otomatis saat kamu berjalan melewati tenant legendaris dan langsung dengarkan narasi audionya."
       illustration={notificationIllustration}
       onBack={handleBack}
-      onSkip={handleSkipNotification}
       primaryLabel="Aktifkan Notifikasi"
       onPrimaryPress={handleAllowNotification}
       primaryLoading={loading}
-      secondaryLabel="Lewati untuk Sekarang"
-      onSecondaryPress={handleSkipNotification}
     >
-      <Animated.View
-        style={[
-          styles.previewCard,
-          {
-            transform: [
-              {
-                translateY: bounceAnim.interpolate({
-                  inputRange: [0, 1, 1.04],
-                  outputRange: [24, 0, -4],
-                }),
-              },
-              {
-                scale: bounceAnim.interpolate({
-                  inputRange: [0, 1, 1.04],
-                  outputRange: [0.92, 1, 1.03],
-                }),
-              },
-            ],
-            opacity: bounceAnim.interpolate({
-              inputRange: [0, 0.4, 1],
-              outputRange: [0, 1, 1],
-            }),
-          },
-        ]}
-      >
-        {/* Coming Soon Graphic Badge */}
-        <Image
-          source={comingSoonBadge}
-          style={styles.comingSoonImage}
-          resizeMode="contain"
-        />
+      <View style={styles.previewWrapper} pointerEvents="none">
+        <Animated.View
+          style={[
+            styles.previewCard,
+            {
+              transform: [
+                {
+                  translateY: bounceAnim.interpolate({
+                    inputRange: [0, 1, 1.04],
+                    outputRange: [24, 0, -4],
+                  }),
+                },
+                {
+                  scale: bounceAnim.interpolate({
+                    inputRange: [0, 1, 1.04],
+                    outputRange: [0.92, 1, 1.03],
+                  }),
+                },
+              ],
+              opacity: bounceAnim.interpolate({
+                inputRange: [0, 0.4, 1],
+                outputRange: [0, 1, 1],
+              }),
+            },
+          ]}
+        >
+          {/* Coming Soon Graphic Badge */}
+          <Image
+            source={comingSoonBadge}
+            style={styles.comingSoonImage}
+            resizeMode="contain"
+          />
 
-        {/* Text Header */}
-        <View style={styles.textContainer}>
-          <Text style={styles.previewSub}>Kamu sampai di:</Text>
-          <Text style={styles.previewTitle} numberOfLines={1}>
-            Mi dan Pho 1996
-          </Text>
-        </View>
-
-        {/* White Action Pill Button */}
-        <View style={styles.actionPill}>
-          <View style={styles.playIconCircle}>
-            <Ionicons name="play" size={14} color="#FFFFFF" style={{ marginLeft: 2 }} />
+          {/* Text Header */}
+          <View style={styles.textContainer}>
+            <Text style={styles.previewSub}>Kamu sampai di:</Text>
+            <Text style={styles.previewTitle} numberOfLines={1}>
+              Mi dan Pho 1996
+            </Text>
+            <Text style={styles.previewStatus}>Cerita kulinernya sedang diputar.</Text>
           </View>
-          <Text style={styles.actionPillText} numberOfLines={1}>
-            Dengarkan ceritanya!
-          </Text>
-        </View>
-      </Animated.View>
+
+          {/* White Action Pill */}
+          <View style={styles.actionPill}>
+            <View style={styles.playIconCircle}>
+              <Ionicons name="stop" size={14} color="#FFFFFF" />
+            </View>
+            <Text style={styles.actionPillText} numberOfLines={1}>
+              Hentikan Audio
+            </Text>
+          </View>
+        </Animated.View>
+
+        <Text style={styles.illustrationNote}>Notifikasi ini hanya ilustrasi</Text>
+      </View>
     </OnboardingScaffold>
   );
 }
 
 const styles = StyleSheet.create({
+  previewWrapper: {
+    gap: 8,
+  },
   previewCard: {
     backgroundColor: '#FF8316',
     borderRadius: 20,
@@ -191,6 +205,15 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     includeFontPadding: false,
   },
+  previewStatus: {
+    fontFamily: fontFamily.regular,
+    fontSize: 13,
+    lineHeight: 18,
+    color: '#FFFFFF',
+    opacity: 0.95,
+    marginTop: 2,
+    includeFontPadding: false,
+  },
   actionPill: {
     alignSelf: 'flex-start',
     flexDirection: 'row',
@@ -222,5 +245,12 @@ const styles = StyleSheet.create({
     color: '#FF8316',
     includeFontPadding: false,
     textAlignVertical: 'center',
+  },
+  illustrationNote: {
+    fontFamily: fontFamily.regular,
+    fontSize: 12,
+    lineHeight: 30,
+    color: '#8A8A8A',
+    textAlign: 'center',
   },
 });

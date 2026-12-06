@@ -13,6 +13,7 @@ export type OnboardingStep =
   | 'locationRationale'
   | 'locationDenied'
   | 'notification'
+  | 'notificationDenied'
   | 'preference';
 
 export type OnboardingState = {
@@ -67,6 +68,7 @@ export function stepToHref(
   | '/onboarding/location'
   | '/onboarding/no-location'
   | '/onboarding/notification'
+  | '/onboarding/no-notification'
   | '/onboarding/preferences' {
   switch (step) {
     case 'intro':
@@ -77,6 +79,8 @@ export function stepToHref(
       return '/onboarding/no-location';
     case 'notification':
       return '/onboarding/notification';
+    case 'notificationDenied':
+      return '/onboarding/no-notification';
     case 'preference':
       return '/onboarding/preferences';
   }

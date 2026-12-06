@@ -34,6 +34,7 @@ describe('validation & sanitization (OWASP M4)', () => {
       expect(isValidInternalRoute('/navigate/P05')).toBe(true);
       expect(isValidInternalRoute('/trail/itinerary')).toBe(true);
       expect(isValidInternalRoute('/onboarding/location')).toBe(true);
+      expect(isValidInternalRoute('/onboarding/no-notification')).toBe(true);
     });
 
     it('menolak rute eksternal, open redirect, atau traversal', () => {

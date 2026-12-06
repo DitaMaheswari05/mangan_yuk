@@ -22,11 +22,11 @@ export type OnboardingScaffoldProps = {
   illustration?: ImageSourcePropType;
   illustrationVariant?: 'warm' | 'error' | 'tertiary' | 'secondary';
   onBack?: () => void;
-  onSkip?: () => void;
-  skipLabel?: string;
   primaryLabel: string;
   onPrimaryPress: () => void;
   primaryLoading?: boolean;
+  primaryDisabled?: boolean;
+  footerHint?: string;
   secondaryLabel?: string;
   onSecondaryPress?: () => void;
   children?: React.ReactNode;
@@ -42,10 +42,11 @@ export function OnboardingScaffold({
   illustration,
   illustrationVariant = 'warm',
   onBack,
-  onSkip,
   primaryLabel,
   onPrimaryPress,
   primaryLoading = false,
+  primaryDisabled = false,
+  footerHint,
   secondaryLabel,
   onSecondaryPress,
   children,
@@ -62,7 +63,7 @@ export function OnboardingScaffold({
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.container}>
-        {/* Top Bar: Back + Step Indicator + Skip */}
+        {/* Top Bar: Back + Step Indicator */}
         <View style={styles.topBar}>
           <View style={styles.topBarSide}>
             {onBack ? (
@@ -95,18 +96,7 @@ export function OnboardingScaffold({
             })}
           </View>
 
-          <View style={[styles.topBarSide, styles.topBarSideRight]}>
-            {onSkip ? (
-              <Pressable
-                onPress={onSkip}
-                style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
-                accessibilityRole="button"
-                accessibilityLabel="Lewati"
-              >
-                <Text style={styles.skipText} numberOfLines={1}>Lewati</Text>
-              </Pressable>
-            ) : null}
-          </View>
+          <View style={[styles.topBarSide, styles.topBarSideRight]} />
         </View>
 
         {/* Scrollable Content */}
@@ -152,15 +142,18 @@ export function OnboardingScaffold({
 
         {/* Bottom Sticky CTA (Referensi Figma: Pill Button radius 30px) */}
         <View style={styles.footer}>
+          {footerHint ? <Text style={styles.footerHint}>{footerHint}</Text> : null}
           <Pressable
             onPress={onPrimaryPress}
-            disabled={primaryLoading}
+            disabled={primaryLoading || primaryDisabled}
             style={({ pressed }) => [
               styles.primaryButton,
-              (pressed || primaryLoading) && styles.pressed,
+              primaryDisabled && styles.primaryButtonDisabled,
+              (pressed || primaryLoading) && !primaryDisabled && styles.pressed,
             ]}
             accessibilityRole="button"
             accessibilityLabel={primaryLabel}
+            accessibilityState={{ disabled: primaryLoading || primaryDisabled }}
           >
             <Text style={styles.primaryButtonText} numberOfLines={1}>
               {primaryLoading ? 'Memproses...' : primaryLabel}
@@ -223,13 +216,6 @@ const styles = StyleSheet.create({
     color: colors.onSurface,
   },
   backText: {
-    fontFamily: fontFamily.regular,
-    fontSize: 14,
-    lineHeight: 20,
-    color: colors.onSurface,
-    includeFontPadding: false,
-  },
-  skipText: {
     fontFamily: fontFamily.regular,
     fontSize: 14,
     lineHeight: 20,
@@ -318,6 +304,11 @@ const styles = StyleSheet.create({
     gap: 10,
     backgroundColor: colors.background,
   },
+  footerHint: {
+    ...typography.textXsRegular,
+    color: colors.onSurfaceVariant,
+    textAlign: 'center',
+  },
   primaryButton: {
     minHeight: 48,
     borderRadius: 30,
@@ -333,6 +324,11 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.12,
     shadowRadius: 4,
     elevation: 2,
+  },
+  primaryButtonDisabled: {
+    backgroundColor: colors.surfaceVariant,
+    shadowOpacity: 0,
+    elevation: 0,
   },
   primaryButtonText: {
     fontFamily: fontFamily.semibold,
