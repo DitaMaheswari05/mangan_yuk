@@ -60,11 +60,11 @@ Kondisi Lapangan & Area koridor Sudirman Street Day and Night Market (semi-terbu
 \hline
 \cellcolor[HTML]{D9EAF7}\textbf{No.} & \cellcolor[HTML]{D9EAF7}\textbf{Nama Anggota} & \cellcolor[HTML]{D9EAF7}\textbf{NIM} & \cellcolor[HTML]{D9EAF7}\textbf{Peran dalam Pengujian} \\ \hline
 \endhead
-1 & Dita Maheswari & 13523125 & Penguji Alpha (F01--F02, audit jaringan F09) dan perbaikan defect geofence \\ \hline
+1 & Dita Maheswari & 13523125 & Penguji Alpha (F01--F02, audit jaringan F09), perbaikan defect geofence, serta koordinator Beta Testing (UAT) \\ \hline
 2 & Samantha Laqueenna Ginting & 13523138 & Penguji Alpha (F06, F10--F12) dan perbaikan defect \textit{frontend}/\textit{typecheck} \\ \hline
-3 & Anggita Najmi Layali & 18223122 & Penguji Alpha (F03--F04, konten 31 POI) serta fasilitator Beta Testing (UAT) \\ \hline
-4 & Theresia Ivana M. S & 18223126 & Penguji Alpha (F05, F07--F08) dan verifikasi unit test logika \\ \hline
-5 & Raka Adhitya Nugraha & 18223013 & Koordinator Alpha \& Beta Testing, rekapitulasi hasil, dan dokumentasi bukti \\ \hline
+3 & Anggita Najmi Layali & 18223122 & Penguji Alpha (F03--F04, konten 31 POI) serta dokumentasi bukti lapangan \& videografi \\ \hline
+4 & Theresia Ivana M. S & 18223126 & Penguji Alpha (F05, F07--F08), verifikasi unit test logika, serta koordinator Beta Testing (UAT) \\ \hline
+5 & Raka Adhitya Nugraha & 18223013 & Aktor video demonstrasi produk (\textit{Product Showcase}) dan dokumentasi bukti \\ \hline
 \end{longtable}
 
 \section{Pemetaan Use Case dan Skenario Pengujian}
@@ -223,7 +223,7 @@ Beta Testing (UAT) dirancang untuk melibatkan calon pengguna di luar tim pengemb
 \cellcolor[HTML]{D9EAF7}\textbf{Aspek Responden} & \cellcolor[HTML]{D9EAF7}\textbf{Keterangan} \\ \hline
 \endhead
 Target Pengguna (Sesuai Bab 1) & Pengunjung kawasan kuliner Sudirman Street Food (lokal/non-lokal) dan pengunjung dengan waktu terbatas \\ \hline
-Jumlah Responden & 3 responden di luar tim pengembang (3 responden untuk masukan kualitatif; 2 responden telah mengisi kuesioner skala Likert) \\ \hline
+Jumlah Responden & 3 responden di luar tim pengembang (seluruhnya memberikan masukan kualitatif dan mengisi kuesioner skala Likert) \\ \hline
 Metode Rekrutmen & \textit{[Isi metode rekrutmen, misalnya pengunjung langsung di kawasan Sudirman Street Food]} \\ \hline
 Lokasi dan Waktu Pelaksanaan & Sudirman Street Day and Night Market, Bandung, \textit{[isi tanggal dan jam pelaksanaan]} \\ \hline
 \end{longtable}
@@ -260,11 +260,11 @@ Rentang kategori penerimaan meliputi 0\%--19,99\% (Sangat Tidak Diterima), 20\%-
 \hline
 \cellcolor[HTML]{D9EAF7}\textbf{Aspek Evaluasi} & \cellcolor[HTML]{D9EAF7}\textbf{Kode Item} & \cellcolor[HTML]{D9EAF7}\textbf{Rerata Skor} & \cellcolor[HTML]{D9EAF7}\textbf{Nilai Maksimal} & \cellcolor[HTML]{D9EAF7}\textbf{Indeks Penerimaan} & \cellcolor[HTML]{D9EAF7}\textbf{Kategori} \\ \hline
 \endhead
-Kualitas Sistem & KS1--KS3 & 9,00 & 10 & 90,00\% & Sangat Diterima \\ \hline
-Kualitas Informasi & KI1--KI3 & 8,67 & 10 & 86,67\% & Sangat Diterima \\ \hline
-Kualitas Layanan & KL1--KL3 & 9,33 & 10 & 93,33\% & Sangat Diterima \\ \hline
-Kepuasan Pengguna & KP1--KP3 & 9,33 & 10 & 93,33\% & Sangat Diterima \\ \hline
-\textbf{Keseluruhan} & \textbf{Seluruh Item} & \textbf{9,08} & \textbf{10} & \textbf{90,83\%} & \textbf{Sangat Diterima} \\ \hline
+Kualitas Sistem & KS1--KS3 & 13,33 & 15 & 88,89\% & Sangat Diterima \\ \hline
+Kualitas Informasi & KI1--KI3 & 12,67 & 15 & 84,44\% & Sangat Diterima \\ \hline
+Kualitas Layanan & KL1--KL3 & 14,33 & 15 & 95,56\% & Sangat Diterima \\ \hline
+Kepuasan Pengguna & KP1--KP3 & 14,00 & 15 & 93,33\% & Sangat Diterima \\ \hline
+\textbf{Keseluruhan} & \textbf{Seluruh Item} & \textbf{13,58} & \textbf{15} & \textbf{90,56\%} & \textbf{Sangat Diterima} \\ \hline
 \end{longtable}
 
 \begin{longtable}{|C{0.11}|L{0.44}|L{0.45}|}
@@ -283,6 +283,7 @@ FB-04 & Belum ada filter/urutan terdekat pada halaman Search. & Menambahkan opsi
 FB-05 & Tampilan notifikasi belum sesuai desain UI/UX, serta belum ada tombol Stop audio pada pemutar deskripsi tenant dan popup kedatangan. & Menyelaraskan channel, teks, dan tombol aksi notifikasi (\texttt{service.test.ts}), menambahkan tombol Stop di \texttt{NarrationPlayer.tsx}, serta menampilkan \texttt{ArrivalAudioModal.tsx} dengan kontrol Stop/Dengar saat tiba. \\ \hline
 FB-06 & Pengaturan notifikasi dan GPS berpindah ke halaman pengaturan sistem Android; pengguna menginginkan toggle On/Off langsung di dalam aplikasi. & Mengganti pengalihan ke Android Settings dengan sakelar On/Off \textit{in-app} melalui \texttt{AppSettingsRepository} di \texttt{SettingsModal.tsx} (teruji di \texttt{settings.test.ts}). \\ \hline
 FB-07 & Ulasan dari pengguna A tidak terlihat oleh pengguna lain, serta nama penulis pada ulasan masih ter-\textit{hardcode} sebagai ``Kuliner Explorer''. & Memisahkan penyimpanan ulasan publik lintas akun (\texttt{publicReviews.ts}) dan mengambil nama profil pengguna asli melalui \texttt{authorName()} di \texttt{api.ts} (\textit{commit} \texttt{8b68076}, teruji di \texttt{account-scope.test.ts}). \\ \hline
+FB-08 & Masukan tata letak \& interaksi responden ke-3: placeholder login/register dikosongkan, tombol Stop \& seek audio, jam operasional di bawah audio, tanpa tombol Lewati di onboarding, preferensi terhubung ke Search, dropdown saran kata di Explore, klik marker tenant di peta, drag-reorder Trail Planner, dan tombol buka detail saat tiba. & Sebagian besar telah terimplementasi (\texttt{placeholder=""}, \texttt{NarrationPlayer.tsx}, \texttt{hoursCard} di \texttt{poi/[id].tsx}, dropdown \texttt{getSearchSuggestions} di Explore, \texttt{PoiMarker.tsx}, \texttt{TrailDragHandle} di \texttt{itinerary.tsx}, serta koneksi preferensi di \texttt{search.tsx}); sementara penghilangan modal kedatangan, auto-isi seluruh preferensi jika kosong, dan penaikan kartu Mode Tanpa Lokasi dicatat sebagai evaluasi lanjutan. \\ \hline
 \end{longtable}
 
 \section{Matriks Kepatuhan Produk Final (Final Product Compliance)}
