@@ -236,3 +236,49 @@ export function filterMenuItems(options: MenuFilterOptions = {}): MenuItemWithPo
     })
     .map((item) => ({ ...item, poi: getPoiById(item.poiId) }));
 }
+
+// ── Saran pencarian (dropdown search bar Explore) ────────────────────────────
+
+export type MenuSuggestion = { item: MenuItem; poi: Poi };
+
+export type SearchSuggestions = {
+  tenants: Poi[];
+  menus: MenuSuggestion[];
+};
+
+const MENU_SUGGESTION_FUSE_OPTIONS: IFuseOptions<MenuSuggestion> = {
+  keys: ['item.name'],
+  threshold: 0.35,
+  minMatchCharLength: 2,
+  ignoreLocation: true,
+  shouldSort: true,
+};
+
+/**
+ * Saran tenant & menu yang terkait kata kunci, toleran salah ketik.
+ * Tenant memakai mesin yang sama dengan halaman Cari (nama, menu, kategori, kata kunci).
+ */
+export function getSearchSuggestions(
+  pois: Poi[],
+  query: string,
+  limits: { tenants?: number; menus?: number } = {},
+): SearchSuggestions {
+  const { tenants: tenantLimit = 4, menus: menuLimit = 4 } = limits;
+  const normalized = query
+    .replace(/[^a-z0-9À-ɏ\s]/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (normalized.length < 2) return { tenants: [], menus: [] };
+
+  const tenants = searchPois(pois, { query: normalized })
+    .results.slice(0, tenantLimit)
+    .map((r) => r.poi);
+
+  const menuEntries = pois.flatMap((poi) => poi.menu.map((item) => ({ item, poi })));
+  const menus = new Fuse(menuEntries, MENU_SUGGESTION_FUSE_OPTIONS)
+    .search(normalized)
+    .slice(0, menuLimit)
+    .map((r) => r.item);
+
+  return { tenants, menus };
+}

@@ -78,7 +78,7 @@ function isSameSet<T extends string>(a: T[], b: T[]): boolean {
 
 export default function SearchScreen() {
   const insets = useSafeAreaInsets();
-  const { openFilter } = useLocalSearchParams<{ openFilter?: string }>();
+  const { openFilter, q } = useLocalSearchParams<{ openFilter?: string; q?: string }>();
   const { position } = useUserLocation();
   const canSortByDistance = Boolean(position);
 
@@ -104,6 +104,13 @@ export default function SearchScreen() {
     setPrevPrefSignature(prefSignature);
     setSelectedTastes([...preferences.tasteTags]);
     setSelectedFoodTypes([...preferences.foodTypes]);
+  }
+
+  // Kata kunci dari search bar Explore ("Lihat semua hasil").
+  const [prevQ, setPrevQ] = useState<string | undefined>(undefined);
+  if (q !== prevQ) {
+    setPrevQ(q);
+    if (q) setQuery(q);
   }
 
   const [prevOpenFilter, setPrevOpenFilter] = useState<string | undefined>(undefined);

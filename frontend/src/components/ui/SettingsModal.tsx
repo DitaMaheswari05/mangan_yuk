@@ -40,6 +40,8 @@ export function SettingsModal({ visible, onClose }: SettingsModalProps) {
   const permissions = useAppStore((s) => s.permissions);
   const setPermissions = useAppStore((s) => s.setPermissions);
   const appSettings = useAppSettings();
+  const walkMode = useAppStore((s) => s.walkMode);
+  const setWalkMode = useAppStore((s) => s.setWalkMode);
 
   const [locationStatus, setLocationStatus] = useState<PermStatus>(permissions.locationForeground);
   const [notificationStatus, setNotificationStatus] = useState<PermStatus>(permissions.notification);
@@ -146,9 +148,10 @@ export function SettingsModal({ visible, onClose }: SettingsModalProps) {
   const isLocOn = appSettings.locationEnabled && locationStatus === 'granted';
 
   const renderSetting = (
-    kind: SettingKind,
+    kind: SettingKind | 'walk',
     opts: {
       on: boolean;
+      onToggle?: (next: boolean) => void;
       name: string;
       description: string;
       iconOn: keyof typeof Ionicons.glyphMap;
@@ -167,7 +170,10 @@ export function SettingsModal({ visible, onClose }: SettingsModalProps) {
           ) : (
             <Switch
               value={opts.on}
-              onValueChange={(next) => void handleToggle(kind, next)}
+              onValueChange={(next) => {
+                if (opts.onToggle) opts.onToggle(next);
+                else if (kind !== 'walk') void handleToggle(kind, next);
+              }}
               disabled={loadingAction !== null}
               trackColor={{ false: '#D9D9D9', true: '#FFC69D' }}
               thumbColor={opts.on ? '#FF8316' : '#F5F5F5'}
@@ -177,7 +183,7 @@ export function SettingsModal({ visible, onClose }: SettingsModalProps) {
           )}
         </View>
         <Text style={styles.settingDesc}>{opts.description}</Text>
-        {blocked === kind ? <Text style={styles.blockedText}>{BLOCKED_MESSAGE[kind]}</Text> : null}
+        {kind !== 'walk' && blocked === kind ? <Text style={styles.blockedText}>{BLOCKED_MESSAGE[kind]}</Text> : null}
       </View>
     </View>
   );
@@ -193,7 +199,7 @@ export function SettingsModal({ visible, onClose }: SettingsModalProps) {
               </View>
               <View>
                 <Text style={styles.title}>Pengaturan</Text>
-                <Text style={styles.subtitle}>Nyalakan atau matikan notifikasi dan lokasi</Text>
+                <Text style={styles.subtitle}>Atur notifikasi, lokasi, dan Mode Jalan</Text>
               </View>
             </View>
             <Pressable
@@ -223,6 +229,15 @@ export function SettingsModal({ visible, onClose }: SettingsModalProps) {
                 'Digunakan untuk Mode Jelajah, panduan kompas rute, dan deteksi tenant terdekat.',
               iconOn: 'location',
               iconOff: 'location-outline',
+            })}
+            {renderSetting('walk', {
+              on: walkMode,
+              onToggle: setWalkMode,
+              name: 'Mode Jalan',
+              description:
+                'Putar cerita audio tenant otomatis saat kamu mendekat ketika Mode Jelajah aktif.',
+              iconOn: 'walk',
+              iconOff: 'walk-outline',
             })}
           </View>
 

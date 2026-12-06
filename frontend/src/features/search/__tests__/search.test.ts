@@ -1,4 +1,4 @@
-import { applyFilters, searchPois } from '../index';
+import { applyFilters, getSearchSuggestions, searchPois } from '../index';
 import type { Poi } from '@/types/content';
 
 // Fixture POI dataset untuk pengujian pencarian dan filter
@@ -224,5 +224,30 @@ describe('F05 Pencarian Toleran Typo (Fuse.js) & Filter Multi-Parameter (SB-3.3)
       expect(res.results[0].distanceM).toBe(0);
       expect(res.results[res.results.length - 1].distanceM).toBeGreaterThan(0);
     });
+  });
+});
+
+describe('Saran pencarian dropdown Explore', () => {
+  it('mengembalikan tenant dan menu terkait kata kunci', () => {
+    const res = getSearchSuggestions(TEST_POIS, 'pukis');
+    expect(res.tenants[0].id).toBe('P01');
+    expect(res.menus.map((m) => m.item.name)).toContain('Pukis Cokelat Keju');
+    expect(res.menus.every((m) => m.poi.id === 'P01')).toBe(true);
+  });
+
+  it('toleran salah ketik pada nama menu', () => {
+    const res = getSearchSuggestions(TEST_POIS, 'pukiss coklat');
+    expect(res.menus[0]?.item.name).toBe('Pukis Cokelat Keju');
+  });
+
+  it('kosong untuk kata kunci < 2 huruf atau hanya simbol', () => {
+    expect(getSearchSuggestions(TEST_POIS, 'p')).toEqual({ tenants: [], menus: [] });
+    expect(getSearchSuggestions(TEST_POIS, '!?')).toEqual({ tenants: [], menus: [] });
+  });
+
+  it('menghormati batas jumlah saran', () => {
+    const res = getSearchSuggestions(TEST_POIS, 'pukis', { tenants: 1, menus: 1 });
+    expect(res.tenants.length).toBeLessThanOrEqual(1);
+    expect(res.menus.length).toBe(1);
   });
 });

@@ -5,12 +5,14 @@ import {
   Animated,
   Dimensions,
   Image,
+  Keyboard,
   Modal,
   PanResponder,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
@@ -27,6 +29,7 @@ import { ExploreModeController, getNearbyPoisSorted } from '@/features/geofence'
 import { haversineM, useUserLocation } from '@/features/location';
 import { AppStateRepository, PermissionService } from '@/features/onboarding';
 import { filterByHalalPreference, getAll, getPois } from '@/features/poi';
+import { getSearchSuggestions } from '@/features/search';
 import { AppSettingsRepository } from '@/features/settings';
 import { useVisitedPoiIds } from '@/features/visits';
 import { formatPoiRating, usePoiRatings } from '@/features/passport';
@@ -39,6 +42,8 @@ const CAROUSEL_CARD_WIDTH = 189;
 const CAROUSEL_CARD_GAP = 16;
 const CAROUSEL_ITEM_SIZE = CAROUSEL_CARD_WIDTH + CAROUSEL_CARD_GAP;
 const CAROUSEL_SIDE_SPACING = (SCREEN_WIDTH - CAROUSEL_CARD_WIDTH) / 2;
+const TAB_BAR_HEIGHT = 72;
+const SUGGEST_DEBOUNCE_MS = 350;
 
 function formatDistanceLabel(meters: number | null): string {
   if (meters === null) return '';
@@ -57,8 +62,6 @@ export default function HomeScreen() {
   const mapRef = useRef<CameraRef | null>(null);
 
   const setPermissions = useAppStore((s) => s.setPermissions);
-  const walkMode = useAppStore((s) => s.walkMode);
-  const toggleWalkMode = useAppStore((s) => s.toggleWalkMode);
 
   // State lokasi pengguna (saat ini di-set ke Sudirman Street Food untuk testing dev)
   const { permission, position, areaStatus, distanceToAreaM } = useUserLocation();
@@ -78,12 +81,29 @@ export default function HomeScreen() {
 
   // State Mode Jelajah & Modal Sambutan (Figma Section pb3 #174:80571)
   const [exploreMode, setExploreMode] = useState(false);
-  const [persistentNotifActive, setPersistentNotifActive] = useState(false);
   const [arrivedModalVisible, setArrivedModalVisible] = useState(false);
   const hasShownArrivedModalRef = useRef(false);
   const carouselScrollX = useRef(new Animated.Value(0)).current;
   const exploreModeRef = useRef(exploreMode);
   exploreModeRef.current = exploreMode;
+
+  // Search bar Explore: saran muncul setelah jeda mengetik (≈ tiap kata selesai), tanpa pindah halaman.
+  const [searchQuery, setSearchQuery] = useState('');
+  const [suggestQuery, setSuggestQuery] = useState('');
+  const [searchFocused, setSearchFocused] = useState(false);
+  const [headerHeight, setHeaderHeight] = useState(0);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setSuggestQuery(searchQuery.trim()), SUGGEST_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  const suggestions = useMemo(() => getSearchSuggestions(pois, suggestQuery), [pois, suggestQuery]);
+  const showSuggestions =
+    !exploreMode && searchFocused && suggestQuery.length >= 2 && searchQuery.trim().length >= 2;
+
+  // Jarak area bawah dari tepi layar agar tidak tertutup tab bar mengambang.
+  const tabBarClearance = Math.max(insets.bottom, 16) + TAB_BAR_HEIGHT + 18;
 
   useEffect(() => {
     let active = true;
@@ -137,6 +157,19 @@ export default function HomeScreen() {
     });
   }, [position]);
 
+  const handleSelectSuggestion = useCallback((poi: Poi, label: string) => {
+    Keyboard.dismiss();
+    setSearchQuery(label);
+    setSearchFocused(false);
+    setSelectedPoi(null);
+    setPopupPoi(poi);
+    mapRef.current?.easeTo({
+      center: [poi.longitude, poi.latitude],
+      zoom: RECENTER_ZOOM,
+      duration: 450,
+    });
+  }, []);
+
   const handleFocusSsfArea = useCallback(() => {
     mapRef.current?.easeTo({ ...INITIAL_CAMERA, duration: 500 });
   }, []);
@@ -155,13 +188,11 @@ export default function HomeScreen() {
   /**
    * Mengaktifkan Mode Jelajah:
    * - Memulai pelacakan lokasi Mode Jelajah
-   * - Menampilkan notifikasi permanen "Mode Jelajah Aktif"
    * - Mengubah tampilan ke Mode Jelajah sesuai Figma #174:43799
    */
   const handleActivateExploreMode = useCallback(async () => {
     setArrivedModalVisible(false);
     setExploreMode(true);
-    setPersistentNotifActive(true);
     setSelectedPoi(null);
     setPopupPoi(null);
 
@@ -179,12 +210,10 @@ export default function HomeScreen() {
   /**
    * Mematikan Mode Jelajah:
    * - Menghentikan pelacakan lokasi Mode Jelajah
-   * - Menghapus notifikasi permanen dari perangkat
    * - Mengembalikan UI Beranda ke mode standar
    */
   const handleDeactivateExploreMode = useCallback(async () => {
     setExploreMode(false);
-    setPersistentNotifActive(false);
     setSelectedPoi(null);
     setPopupPoi(null);
 
@@ -334,7 +363,10 @@ export default function HomeScreen() {
       />
 
       {/* Header Kartu Atas (Sesuai Desain Figma pb3) */}
-      <View style={[styles.topHeaderCard, { paddingTop: insets.top + 12 }]}>
+      <View
+        style={[styles.topHeaderCard, { paddingTop: insets.top + 12 }]}
+        onLayout={(e) => setHeaderHeight(e.nativeEvent.layout.height)}
+      >
         <View style={styles.topHeaderContent}>
           {/* Baris 1: Ikon GPS + Info Lokasi / Mode Jelajah Aktif + Tombol Matikan */}
           <View style={styles.locationRow}>
@@ -353,14 +385,36 @@ export default function HomeScreen() {
           {/* Baris 2: Search Bar + Tombol Filter (hanya ditampilkan saat Mode Jelajah OFF) */}
           {!exploreMode ? (
             <View style={styles.searchBarRow}>
-              <Pressable
-                style={styles.searchBarInput}
-                onPress={() => router.push('/(tabs)/search')}
-                accessibilityRole="search"
-              >
+              <View style={styles.searchBarInput}>
                 <Ionicons name="search-outline" size={18} color="#666666" />
-                <Text style={styles.searchPlaceholder}>Cari tenant atau menu</Text>
-              </Pressable>
+                <TextInput
+                  value={searchQuery}
+                  onChangeText={setSearchQuery}
+                  onFocus={() => setSearchFocused(true)}
+                  onBlur={() => setSearchFocused(false)}
+                  onSubmitEditing={() => {
+                    if (searchQuery.trim()) {
+                      router.push({ pathname: '/(tabs)/search', params: { q: searchQuery.trim() } });
+                    }
+                  }}
+                  placeholder="Cari tenant atau menu"
+                  placeholderTextColor="#666666"
+                  returnKeyType="search"
+                  autoCorrect={false}
+                  style={styles.searchTextInput}
+                  accessibilityLabel="Cari tenant atau menu"
+                />
+                {searchQuery ? (
+                  <Pressable
+                    onPress={() => setSearchQuery('')}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    accessibilityLabel="Hapus pencarian"
+                  >
+                    <Ionicons name="close-circle" size={18} color="#A0A0A0" />
+                  </Pressable>
+                ) : null}
+              </View>
               <Pressable
                 onPress={() =>
                   router.push({ pathname: '/(tabs)/search', params: { openFilter: '1' } })
@@ -382,54 +436,75 @@ export default function HomeScreen() {
         </View>
       </View>
 
-      {/* Indikator Notifikasi Permanen saat Mode Jelajah Aktif */}
-      {exploreMode && persistentNotifActive ? (
-        <View style={[styles.persistentNotifBanner, { top: insets.top + 76 }]}>
-          <View style={styles.persistentNotifTextCol}>
-            <Text style={styles.persistentNotifTitle} numberOfLines={1}>
-              Notifikasi Permanen
+      {/* Dropdown saran tenant & menu dari search bar */}
+      {showSuggestions ? (
+        <View style={[styles.suggestionPanel, { top: headerHeight + 8 }]}>
+          {suggestions.tenants.length === 0 && suggestions.menus.length === 0 ? (
+            <Text style={styles.suggestionEmpty}>
+              Tidak ada tenant atau menu yang cocok dengan “{suggestQuery}”.
             </Text>
-            <Text style={styles.persistentNotifSubtitle} numberOfLines={1}>
-              {walkMode
-                ? nearestPoiInfo
-                  ? `Nyalakan audio untuk mendengar`
-                  : 'Auto Audio aktif'
-                : nearestPoiInfo
-                  ? `Dekat ${nearestPoiInfo.poi.name}`
-                  : 'Melacak posisi di SSF'}
-            </Text>
-          </View>
-          <View style={styles.persistentActionsRow}>
-            <Pressable
-              style={[
-                styles.walkModeToggleChip,
-                walkMode
-                  ? styles.walkModeToggleChipActive
-                  : styles.walkModeToggleChipInactive,
-              ]}
-              onPress={toggleWalkMode}
-              accessibilityRole="switch"
-              accessibilityState={{ checked: walkMode }}
-              accessibilityLabel={`Mode Jalan ${walkMode ? 'Aktif' : 'Nonaktif'}`}
-            >
-              <Ionicons
-                name="walk"
-                size={14}
-                color={walkMode ? '#FFFFFF' : '#FF8316'}
-              />
-              <Text
-                numberOfLines={1}
-                style={[
-                  styles.walkModeToggleText,
-                  walkMode
-                    ? styles.walkModeToggleTextActive
-                    : styles.walkModeToggleTextInactive,
-                ]}
-              >
-                {walkMode ? 'Jalan ON' : 'Jalan OFF'}
-              </Text>
-            </Pressable>
-          </View>
+          ) : (
+            <ScrollView keyboardShouldPersistTaps="handled" style={styles.suggestionScroll}>
+              {suggestions.tenants.length > 0 ? (
+                <Text style={styles.suggestionSectionLabel}>Tenant</Text>
+              ) : null}
+              {suggestions.tenants.map((poi) => (
+                <Pressable
+                  key={`t-${poi.id}`}
+                  style={styles.suggestionRow}
+                  onPress={() => handleSelectSuggestion(poi, poi.name)}
+                  accessibilityRole="button"
+                >
+                  <View style={styles.suggestionIcon}>
+                    <MaterialCommunityIcons name="storefront-outline" size={18} color="#FF8316" />
+                  </View>
+                  <View style={styles.suggestionTextCol}>
+                    <Text style={styles.suggestionTitle} numberOfLines={1}>
+                      {poi.name}
+                    </Text>
+                    <Text style={styles.suggestionSub} numberOfLines={1}>
+                      {poi.categoryLabel}
+                    </Text>
+                  </View>
+                </Pressable>
+              ))}
+              {suggestions.menus.length > 0 ? (
+                <Text style={styles.suggestionSectionLabel}>Menu</Text>
+              ) : null}
+              {suggestions.menus.map(({ item, poi }) => (
+                <Pressable
+                  key={`m-${poi.id}-${item.id}`}
+                  style={styles.suggestionRow}
+                  onPress={() => handleSelectSuggestion(poi, item.name)}
+                  accessibilityRole="button"
+                >
+                  <View style={styles.suggestionIcon}>
+                    <MaterialCommunityIcons name="silverware-fork-knife" size={17} color="#FF8316" />
+                  </View>
+                  <View style={styles.suggestionTextCol}>
+                    <Text style={styles.suggestionTitle} numberOfLines={1}>
+                      {item.name}
+                    </Text>
+                    <Text style={styles.suggestionSub} numberOfLines={1}>
+                      di {poi.name}
+                    </Text>
+                  </View>
+                  <Text style={styles.suggestionPrice}>{formatRupiah(item.priceIdr)}</Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+          )}
+          <Pressable
+            style={styles.suggestionSeeAll}
+            onPress={() => {
+              Keyboard.dismiss();
+              router.push({ pathname: '/(tabs)/search', params: { q: searchQuery.trim() } });
+            }}
+            accessibilityRole="button"
+          >
+            <Text style={styles.suggestionSeeAllText}>Lihat semua hasil</Text>
+            <Ionicons name="arrow-forward" size={16} color="#FF8316" />
+          </Pressable>
         </View>
       ) : null}
 
@@ -437,6 +512,7 @@ export default function HomeScreen() {
       <View
         style={[
           styles.bottomOverlay,
+          { bottom: tabBarClearance },
           exploreMode && selectedPoi ? styles.bottomOverlaySheet : null,
         ]}
         pointerEvents="box-none"
@@ -931,11 +1007,98 @@ const styles = StyleSheet.create({
     gap: 10,
     height: '100%',
   },
-  searchPlaceholder: {
+  searchTextInput: {
+    flex: 1,
+    height: '100%',
+    paddingVertical: 0,
     fontFamily: fontFamily.regular,
     fontSize: 14,
-    lineHeight: 20,
-    color: '#666666',
+    color: '#1E1E1E',
+  },
+  suggestionPanel: {
+    position: 'absolute',
+    left: 16,
+    right: 16,
+    maxHeight: SCREEN_HEIGHT * 0.5,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    paddingTop: 6,
+    elevation: 8,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.12,
+    shadowRadius: 8,
+    overflow: 'hidden',
+  },
+  suggestionScroll: {
+    flexGrow: 0,
+  },
+  suggestionSectionLabel: {
+    fontFamily: fontFamily.semibold,
+    fontSize: 12,
+    lineHeight: 16,
+    color: '#8A8A8A',
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    paddingBottom: 4,
+  },
+  suggestionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 9,
+  },
+  suggestionIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: '#FFF4EA',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  suggestionTextCol: {
+    flex: 1,
+    gap: 1,
+  },
+  suggestionTitle: {
+    fontFamily: fontFamily.medium,
+    fontSize: 14,
+    lineHeight: 18,
+    color: '#1E1E1E',
+  },
+  suggestionSub: {
+    fontFamily: fontFamily.regular,
+    fontSize: 12,
+    lineHeight: 16,
+    color: '#707070',
+  },
+  suggestionPrice: {
+    fontFamily: fontFamily.semibold,
+    fontSize: 13,
+    color: '#FF8316',
+  },
+  suggestionEmpty: {
+    fontFamily: fontFamily.regular,
+    fontSize: 13,
+    lineHeight: 18,
+    color: '#707070',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+  },
+  suggestionSeeAll: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 12,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: '#F0EDED',
+  },
+  suggestionSeeAllText: {
+    fontFamily: fontFamily.medium,
+    fontSize: 14,
+    color: '#FF8316',
   },
   searchFilterBtn: {
     position: 'relative',
@@ -953,81 +1116,10 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: '#F5F5F5',
   },
-  persistentNotifBanner: {
-    position: 'absolute',
-    left: 16,
-    right: 16,
-    backgroundColor: '#262626',
-    borderRadius: 16,
-    paddingVertical: 16,
-    paddingHorizontal: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
-    elevation: 5,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
-    shadowRadius: 4,
-  },
-  persistentNotifTextCol: {
-    flex: 1,
-    gap: 4,
-  },
-  persistentNotifTitle: {
-    fontFamily: fontFamily.semibold,
-    fontSize: 14,
-    lineHeight: 16,
-    color: '#FFFFFF',
-  },
-  persistentNotifSubtitle: {
-    fontFamily: fontFamily.regular,
-    fontSize: 12,
-    lineHeight: 15,
-    color: '#CCCCCC',
-  },
-  persistentActionsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexShrink: 0,
-  },
-  walkModeToggleChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 999,
-    borderWidth: 1,
-    flexShrink: 0,
-  },
-  walkModeToggleChipActive: {
-    backgroundColor: '#FF8316',
-    borderColor: '#FF8316',
-  },
-  walkModeToggleChipInactive: {
-    backgroundColor: 'transparent',
-    borderColor: '#FF8316',
-  },
-  walkModeToggleText: {
-    fontFamily: fontFamily.medium,
-    fontSize: 12,
-    lineHeight: 16,
-    includeFontPadding: false,
-    textAlignVertical: 'center',
-  },
-  walkModeToggleTextActive: {
-    color: '#FFFFFF',
-  },
-  walkModeToggleTextInactive: {
-    color: '#FF8316',
-  },
   bottomOverlay: {
     position: 'absolute',
     left: 16,
     right: 16,
-    bottom: 106,
     alignItems: 'center',
   },
   bottomOverlaySheet: {
@@ -1093,6 +1185,7 @@ const styles = StyleSheet.create({
   },
   noLocationBanner: {
     width: '100%',
+    marginBottom: 14,
     backgroundColor: '#303030',
     borderRadius: 20,
     paddingVertical: 14,

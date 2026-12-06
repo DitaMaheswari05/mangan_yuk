@@ -8,7 +8,7 @@ import { NarrationPlayer } from '@/components/poi/NarrationPlayer';
 import { PoiReviewsSection } from '@/components/poi/PoiReviewsSection';
 import { colors, fontFamily } from '@/constants/theme';
 import { resolveAsset } from '@/features/audio';
-import { getPoiById, isOpenAt } from '@/features/poi';
+import { getOpenStatus, getPoiById } from '@/features/poi';
 import { sanitizePoiId } from '@/lib/validation';
 import { usePoiRatingFormatted } from '@/features/passport';
 import { useVisitedPoiIds } from '@/features/visits';
@@ -86,9 +86,10 @@ function PoiDetail({
   const visited = useVisitedPoiIds().has(poi.id);
   const rating = usePoiRatingFormatted(poi.id);
   const trailSession = useTrailSession();
-  const openNow = useMemo(() => isOpenAt(poi, new Date()), [poi]);
+  const openStatus = useMemo(() => getOpenStatus(poi, new Date()), [poi]);
   const hours = useMemo(() => hoursByDay(poi.openingHours), [poi.openingHours]);
   const [photoIndex, setPhotoIndex] = useState(0);
+  const [hoursExpanded, setHoursExpanded] = useState(false);
   const [reviewModalVisible, setReviewModalVisible] = useState(false);
   const [arrivalModalVisible, setArrivalModalVisible] = useState(justArrived);
   const today = new Date().getDay();
@@ -157,11 +158,6 @@ function PoiDetail({
           <Text style={styles.category}>{poi.categoryLabel}</Text>
           <View style={styles.badgeRow}>
             <Badge icon="star" label={rating} tone="good" />
-            <Badge
-              icon="time-outline"
-              label={openNow ? 'Buka sekarang' : 'Tutup'}
-              tone={openNow ? 'good' : 'muted'}
-            />
             {poi.isHalal === true ? <Badge icon="checkmark-circle-outline" label="Halal" tone="good" /> : null}
             {visited ? <Badge icon="footsteps-outline" label="Sudah dikunjungi" tone="good" /> : null}
             <Badge icon="pricetag-outline" label={`${rupiah(poi.priceMinIdr)} – ${rupiah(poi.priceMaxIdr)}`} />
@@ -170,6 +166,47 @@ function PoiDetail({
           {/* Audio narasi + transkrip */}
           <Text style={styles.sectionTitle}>Cerita Kuliner</Text>
           <NarrationPlayer poi={poi} showSkip />
+
+          {/* Jam operasional ringkas ala Google Maps: status + jam hari ini, ketuk untuk jadwal seminggu */}
+          <View style={styles.hoursCard}>
+            <Pressable
+              style={styles.hoursSummaryRow}
+              onPress={() => setHoursExpanded((v) => !v)}
+              disabled={!poi.openingHours.length}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: hoursExpanded }}
+              accessibilityLabel={`Jam operasional: ${openStatus.open ? 'Buka' : 'Tutup'}, ${openStatus.label}`}
+            >
+              <Ionicons name="time-outline" size={20} color="#5A4136" />
+              <Text style={styles.hoursSummaryText} numberOfLines={1}>
+                {poi.openingHours.length ? (
+                  <>
+                    <Text style={openStatus.open ? styles.hoursOpen : styles.hoursClosed}>
+                      {openStatus.open ? 'Buka' : 'Tutup'}
+                    </Text>
+                    {` · ${openStatus.label}`}
+                  </>
+                ) : (
+                  openStatus.label
+                )}
+              </Text>
+              {poi.openingHours.length ? (
+                <Ionicons
+                  name={hoursExpanded ? 'chevron-up' : 'chevron-down'}
+                  size={18}
+                  color="#707070"
+                />
+              ) : null}
+            </Pressable>
+            {hoursExpanded
+              ? hours.map((h, day) => (
+                  <View key={h.day} style={styles.hourRow}>
+                    <Text style={[styles.hourDay, day === today && styles.hourToday]}>{h.day}</Text>
+                    <Text style={[styles.hourValue, day === today && styles.hourToday]}>{h.hours}</Text>
+                  </View>
+                ))
+              : null}
+          </View>
           {story ? (
             <Text style={styles.storyText}>{story}</Text>
           ) : (
@@ -195,19 +232,6 @@ function PoiDetail({
             ))
           ) : (
             <Text style={styles.mutedText}>Menu belum tersedia.</Text>
-          )}
-
-          {/* Jam operasional */}
-          <Text style={styles.sectionTitle}>Jam Operasional</Text>
-          {poi.openingHours.length ? (
-            hours.map((h, day) => (
-              <View key={h.day} style={styles.hourRow}>
-                <Text style={[styles.hourDay, day === today && styles.hourToday]}>{h.day}</Text>
-                <Text style={[styles.hourValue, day === today && styles.hourToday]}>{h.hours}</Text>
-              </View>
-            ))
-          ) : (
-            <Text style={styles.mutedText}>Jam operasional belum tersedia.</Text>
           )}
 
           <PoiReviewsSection
@@ -348,7 +372,18 @@ const styles = StyleSheet.create({
   menuDesc: { fontFamily: fontFamily.regular, fontSize: 12, lineHeight: 17, color: '#5A5A5A', marginTop: 3 },
   menuTastes: { fontFamily: fontFamily.regular, fontSize: 12, color: '#8A8A8A', marginTop: 3 },
   menuPrice: { fontFamily: fontFamily.semibold, fontSize: 14, color: ACCENT },
-  hourRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4 },
+  hoursCard: {
+    marginTop: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 4,
+    borderRadius: 14,
+    backgroundColor: colors.surfaceContainerLow,
+  },
+  hoursSummaryRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10 },
+  hoursSummaryText: { flex: 1, fontFamily: fontFamily.regular, fontSize: 14, color: '#3A3A3A' },
+  hoursOpen: { fontFamily: fontFamily.semibold, color: '#1E7B3A' },
+  hoursClosed: { fontFamily: fontFamily.semibold, color: '#BA1A1A' },
+  hourRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4, paddingLeft: 30 },
   hourDay: { fontFamily: fontFamily.regular, fontSize: 14, color: '#5A5A5A' },
   hourValue: { fontFamily: fontFamily.regular, fontSize: 14, color: '#5A5A5A' },
   hourToday: { fontFamily: fontFamily.semibold, color: colors.onSurface },

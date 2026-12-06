@@ -97,6 +97,42 @@ export function isOpenAt(poi: Pick<PoiRecord, 'openingHours'>, date: Date): bool
   });
 }
 
+const OPEN_STATUS_DAY_NAMES = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+
+export type OpenStatus = { open: boolean; label: string };
+
+/**
+ * Ringkasan status jam buka ala Google Maps: "Tutup pukul 22:00" saat buka,
+ * "Buka pukul 10:00" / "Buka besok pukul 10:00" / "Buka Senin pukul 10:00" saat tutup.
+ */
+export function getOpenStatus(poi: Pick<PoiRecord, 'openingHours'>, date: Date): OpenStatus {
+  const slots = poi.openingHours;
+  if (!slots.length) return { open: false, label: 'Jam belum tersedia' };
+
+  const day = date.getDay();
+  const prevDay = (day + 6) % 7;
+  const t = date.getHours() * 60 + date.getMinutes();
+
+  const active = slots.find((s) => {
+    const open = toMin(s.open);
+    const close = toMin(s.close);
+    if (close > open) return s.day === day && t >= open && t < close;
+    return (s.day === day && t >= open) || (s.day === prevDay && t < close);
+  });
+  if (active) return { open: true, label: `Tutup pukul ${active.close}` };
+
+  for (let offset = 0; offset < 7; offset++) {
+    const d = (day + offset) % 7;
+    const next = slots
+      .filter((s) => s.day === d && (offset > 0 || toMin(s.open) > t))
+      .sort((a, b) => toMin(a.open) - toMin(b.open))[0];
+    if (!next) continue;
+    const when = offset === 0 ? '' : offset === 1 ? 'besok ' : `${OPEN_STATUS_DAY_NAMES[d]} `;
+    return { open: false, label: `Buka ${when}pukul ${next.open}` };
+  }
+  return { open: false, label: 'Tutup' };
+}
+
 /** Versi sinkron untuk komponen peta lama. POI tidak valid sudah disembunyikan. */
 export const getPois = (): Poi[] => build().dataset.pois;
 
