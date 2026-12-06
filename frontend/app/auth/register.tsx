@@ -162,7 +162,7 @@ export default function RegisterScreen() {
               <View style={styles.inputBox}>
                 <TextInput
                   style={styles.textInput}
-                  placeholder="Sharon Darma"
+                  placeholder=""
                   placeholderTextColor="#6C7278"
                   autoCapitalize="words"
                   value={username}
@@ -177,7 +177,7 @@ export default function RegisterScreen() {
               <View style={styles.inputBox}>
                 <TextInput
                   style={styles.textInput}
-                  placeholder="Sharon@gmail.com"
+                  placeholder=""
                   placeholderTextColor="#6C7278"
                   keyboardType="email-address"
                   autoCapitalize="none"
@@ -194,7 +194,7 @@ export default function RegisterScreen() {
               <View style={styles.inputBox}>
                 <TextInput
                   style={styles.textInput}
-                  placeholder="••••••••"
+                  placeholder=""
                   placeholderTextColor="#6C7278"
                   secureTextEntry={!showPassword}
                   value={password}
@@ -220,7 +220,7 @@ export default function RegisterScreen() {
               <View style={styles.inputBox}>
                 <TextInput
                   style={styles.textInput}
-                  placeholder="••••••••"
+                  placeholder=""
                   placeholderTextColor="#6C7278"
                   secureTextEntry={!showConfirmPassword}
                   value={confirmPassword}

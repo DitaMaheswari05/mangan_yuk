@@ -318,11 +318,13 @@ export default function ProfileScreen() {
           </Pressable>
 
           <Pressable
-            style={styles.resetButton}
+            style={styles.deleteAccountButton}
             onPress={() => setDeleteAccountVisible(true)}
             accessibilityRole="button"
+            accessibilityLabel="Hapus akun"
           >
-            <Text style={styles.resetButtonText}>Hapus Akun</Text>
+            <Ionicons name="trash-outline" size={20} color="#BA1A1A" />
+            <Text style={styles.deleteAccountButtonText}>Hapus Akun</Text>
           </Pressable>
         </View>
       </ScrollView>
@@ -651,14 +653,24 @@ const styles = StyleSheet.create({
     includeFontPadding: false,
     textAlignVertical: 'center',
   },
-  resetButton: {
+  deleteAccountButton: {
+    flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 6,
+    justifyContent: 'center',
+    gap: 10,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#BA1A1A',
+    borderRadius: 30,
+    paddingVertical: 10,
+    paddingHorizontal: 8,
   },
-  resetButtonText: {
-    fontFamily: fontFamily.regular,
-    fontSize: 12,
+  deleteAccountButtonText: {
+    fontFamily: fontFamily.medium,
+    fontSize: 16,
+    lineHeight: 24,
     color: '#BA1A1A',
-    textDecorationLine: 'underline',
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
 });
