@@ -1,8 +1,10 @@
 // F08 / PB-15 – Progres trail yang sedang berjalan. Fungsi murni; penyimpanan ada di session.ts.
 
-import type { LatLng } from '@/lib/geo';
+import { haversineM, type LatLng } from '@/lib/geo';
 import type { Poi, TasteTag } from '@/types/content';
 import { checkDwellAlert, planTrail, type TrailPlanResult, type TrailStep } from './planner';
+
+const WALKING_METERS_PER_MIN = 60;
 
 export type TrailStepStatus = 'pending' | 'done' | 'skipped';
 
@@ -201,4 +203,67 @@ export function jumpToTrailStep(session: TrailSession, index: number): TrailSess
     if (status[s.poi.id] === 'pending') status[s.poi.id] = 'skipped';
   }
   return { ...session, status, undo: null };
+}
+
+/**
+ * Ubah urutan tenant yang masih pending sesuai keinginan pengguna (drag & rearrange).
+ * Hanya step berstatus 'pending' yang dapat dipindahkan dan hanya ke slot 'pending' lainnya.
+ * Jarak & estimasi waktu jalan kaki antar step pending dihitung ulang dari `userPosition`.
+ */
+export function reorderTrailSteps(
+  session: TrailSession,
+  fromIndex: number,
+  toIndex: number,
+  userPosition: LatLng,
+): TrailSession {
+  const len = session.steps.length;
+  if (
+    fromIndex === toIndex ||
+    fromIndex < 0 ||
+    toIndex < 0 ||
+    fromIndex >= len ||
+    toIndex >= len
+  ) {
+    return session;
+  }
+
+  const fromStep = session.steps[fromIndex];
+  const toStep = session.steps[toIndex];
+  if (
+    session.status[fromStep.poi.id] !== 'pending' ||
+    session.status[toStep.poi.id] !== 'pending'
+  ) {
+    return session;
+  }
+
+  const reordered = [...session.steps];
+  const [moved] = reordered.splice(fromIndex, 1);
+  reordered.splice(toIndex, 0, moved);
+
+  let prevCoord: LatLng = userPosition;
+  const updatedSteps: TrailStep[] = reordered.map((step, idx) => {
+    if (session.status[step.poi.id] !== 'pending') {
+      return { ...step, stepNumber: idx + 1 };
+    }
+    const distM = Math.round(
+      haversineM(prevCoord, {
+        latitude: step.poi.latitude,
+        longitude: step.poi.longitude,
+      }),
+    );
+    const walkMin = Math.ceil(distM / WALKING_METERS_PER_MIN);
+    prevCoord = { latitude: step.poi.latitude, longitude: step.poi.longitude };
+    return {
+      ...step,
+      stepNumber: idx + 1,
+      distanceFromPreviousM: distM,
+      estimatedWalkingMin: walkMin,
+    };
+  });
+
+  return {
+    ...session,
+    steps: updatedSteps,
+    undo: null,
+  };
 }

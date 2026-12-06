@@ -1,19 +1,21 @@
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Alert,
-  FlatList,
+  Animated,
   Image,
   Modal,
+  PanResponder,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
-import { colors, fontFamily } from '@/constants/theme';
+import { fontFamily } from '@/constants/theme';
 import { CONTENT_ASSETS } from '@/data/assets';
 import { sanitizeNumber, sanitizeTastes } from '@/lib/validation';
 import { DEV_SUDIRMAN_COORDINATE, haversineM, useUserLocation } from '@/features/location';
@@ -26,6 +28,7 @@ import {
   jumpToTrailStep,
   pendingTrailSteps,
   planTrail,
+  reorderTrailSteps,
   skipTrailStep,
   TrailSessionStore,
   useTrailSession,
@@ -36,10 +39,6 @@ import { formatPoiRating, usePoiRatings } from '@/features/passport';
 import type { Poi, TasteTag } from '@/types/content';
 
 const exitIllustration = require('../../assets/images/search.png');
-
-function formatRupiah(val: number): string {
-  return `Rp${val.toLocaleString('id-ID')}`;
-}
 
 const TASTE_DISPLAY_LABELS: Record<string, string> = {
   manis: 'Manis',
@@ -70,8 +69,63 @@ function getPreferenceDisplayText(tastes: TasteTag[]): string {
   return tastes.map((t) => TASTE_DISPLAY_LABELS[t] || t).join(', ');
 }
 
+type TrailDragHandleProps = {
+  index: number;
+  poiName: string;
+  active: boolean;
+  onDragStart: (index: number) => void;
+  onDragMove: (dy: number) => void;
+  onDragEnd: () => void;
+};
+
+function TrailDragHandle({
+  index,
+  poiName,
+  active,
+  onDragStart,
+  onDragMove,
+  onDragEnd,
+}: TrailDragHandleProps) {
+  const panResponder = useMemo(
+    () =>
+      PanResponder.create({
+        onStartShouldSetPanResponder: () => true,
+        onMoveShouldSetPanResponder: () => true,
+        onPanResponderTerminationRequest: () => false,
+        onPanResponderGrant: () => {
+          onDragStart(index);
+        },
+        onPanResponderMove: (_evt, gestureState) => {
+          onDragMove(gestureState.dy);
+        },
+        onPanResponderRelease: () => {
+          onDragEnd();
+        },
+        onPanResponderTerminate: () => {
+          onDragEnd();
+        },
+      }),
+    [index, onDragStart, onDragMove, onDragEnd],
+  );
+
+  return (
+    <View
+      {...panResponder.panHandlers}
+      style={[styles.dragHandle, active && styles.dragHandleActive]}
+      accessible
+      accessibilityRole="adjustable"
+      accessibilityLabel={`Geser untuk mengubah urutan ${poiName}`}
+    >
+      <MaterialCommunityIcons
+        name="drag"
+        size={22}
+        color={active ? '#FF8316' : '#B8A89E'}
+      />
+    </View>
+  );
+}
+
 export default function TrailItineraryScreen() {
-  const insets = useSafeAreaInsets();
   const { position } = useUserLocation();
   const params = useLocalSearchParams<{
     durationMin?: string;
@@ -109,7 +163,7 @@ export default function TrailItineraryScreen() {
 
   // Selama trail baru belum tersimpan, jangan tampilkan sesi lama yang masih ada di storage.
   const session = started ? storedSession : undefined;
-  const steps = session?.steps ?? [];
+  const steps = useMemo(() => session?.steps ?? [], [session?.steps]);
   const activeStepIndex = session ? activeTrailStepIndex(session) : -1;
   const pendingCount = session ? pendingTrailSteps(session).length : 0;
   const doneSteps = session ? doneTrailSteps(session) : [];
@@ -122,6 +176,104 @@ export default function TrailItineraryScreen() {
   const [skipModalVisible, setSkipModalVisible] = useState(false);
   const [poiToSkip, setPoiToSkip] = useState<Poi | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+
+  // State & ref untuk drag-and-rearrange urutan tenant pending
+  const [dragY] = useState(() => new Animated.Value(0));
+  const [draggingIndex, setDraggingIndex] = useState<number | null>(null);
+  const [hoverIndex, setHoverIndex] = useState<number | null>(null);
+  const [draggedHeight, setDraggedHeight] = useState(0);
+
+  const rowLayoutsRef = useRef<Record<number, { y: number; height: number }>>({});
+  const draggingIndexRef = useRef<number | null>(null);
+  const hoverIndexRef = useRef<number | null>(null);
+  const pendingIndicesRef = useRef<number[]>([]);
+  const userCoordRef = useRef(userCoord);
+
+  useEffect(() => {
+    userCoordRef.current = userCoord;
+  }, [userCoord]);
+
+  useEffect(() => {
+    pendingIndicesRef.current = steps.reduce<number[]>((acc, s, idx) => {
+      if ((session?.status[s.poi.id] ?? 'pending') === 'pending') {
+        acc.push(idx);
+      }
+      return acc;
+    }, []);
+  }, [steps, session?.status]);
+
+  const handleDragStart = useCallback(
+    (index: number) => {
+      draggingIndexRef.current = index;
+      hoverIndexRef.current = index;
+      dragY.setValue(0);
+      setDraggedHeight(rowLayoutsRef.current[index]?.height ?? 160);
+      setDraggingIndex(index);
+      setHoverIndex(index);
+      try {
+        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      } catch {
+        // Abaikan jika perangkat tidak mendukung haptic
+      }
+    },
+    [dragY],
+  );
+
+  const handleDragMove = useCallback(
+    (dy: number) => {
+      dragY.setValue(dy);
+      const fromIdx = draggingIndexRef.current;
+      const pending = pendingIndicesRef.current;
+      if (fromIdx === null || pending.length < 2) return;
+
+      const origin = rowLayoutsRef.current[fromIdx];
+      if (!origin) return;
+
+      const draggedCenterY = origin.y + origin.height / 2 + dy;
+      let target = pending[0];
+      let bestDist = Infinity;
+
+      for (const idx of pending) {
+        const layout = rowLayoutsRef.current[idx];
+        if (!layout) continue;
+        const centerY = layout.y + layout.height / 2;
+        const dist = Math.abs(draggedCenterY - centerY);
+        if (dist < bestDist) {
+          bestDist = dist;
+          target = idx;
+        }
+      }
+
+      if (target !== hoverIndexRef.current) {
+        hoverIndexRef.current = target;
+        setHoverIndex(target);
+        try {
+          void Haptics.selectionAsync();
+        } catch {
+          // Abaikan jika perangkat tidak mendukung haptic
+        }
+      }
+    },
+    [dragY],
+  );
+
+  const handleDragEnd = useCallback(() => {
+    const fromIdx = draggingIndexRef.current;
+    const toIdx = hoverIndexRef.current;
+    draggingIndexRef.current = null;
+    hoverIndexRef.current = null;
+    dragY.setValue(0);
+    setDraggingIndex(null);
+    setHoverIndex(null);
+    setDraggedHeight(0);
+
+    if (fromIdx !== null && toIdx !== null && fromIdx !== toIdx) {
+      setNotice(null);
+      void TrailSessionStore.update((s) =>
+        reorderTrailSteps(s, fromIdx, toIdx, userCoordRef.current),
+      );
+    }
+  }, [dragY]);
 
   const handlePromptSkip = (poi: Poi) => {
     setPoiToSkip(poi);
@@ -180,13 +332,24 @@ export default function TrailItineraryScreen() {
 
   const exploreModeOff = session != null && pendingCount > 0 && !ExploreModeController.isActive();
 
-  const renderStepItem = ({ item, index }: { item: TrailStep; index: number }) => {
+  const renderStepItem = (item: TrailStep, index: number) => {
     const isFirst = index === 0;
     const isLast = index === steps.length - 1;
     const status = session?.status[item.poi.id] ?? 'pending';
     const isDone = status === 'done';
     const isDeactivated = status === 'skipped';
     const isActive = index === activeStepIndex;
+    const canReorder = status === 'pending' && pendingCount > 1;
+    const isBeingDragged = draggingIndex === index;
+
+    let shiftY = 0;
+    if (draggingIndex !== null && hoverIndex !== null && !isBeingDragged) {
+      if (draggingIndex < hoverIndex && index > draggingIndex && index <= hoverIndex) {
+        shiftY = -draggedHeight;
+      } else if (draggingIndex > hoverIndex && index >= hoverIndex && index < draggingIndex) {
+        shiftY = draggedHeight;
+      }
+    }
 
     // Foto tenant dari data POI
     const firstPhotoKey = item.poi.photos && item.poi.photos.length > 0 ? item.poi.photos[0].assetKey : null;
@@ -200,29 +363,52 @@ export default function TrailItineraryScreen() {
     const priceText = `Rp${(item.poi.priceMinIdr || item.estimatedCostIdr).toLocaleString('id-ID')}–${(item.poi.priceMaxIdr || item.estimatedCostIdr * 1.5).toLocaleString('id-ID')}`;
 
     return (
-      <View style={[styles.stepContainer, isLast && { paddingBottom: 4 }]}>
+      <Animated.View
+        key={item.poi.id}
+        onLayout={(e) => {
+          const { y, height } = e.nativeEvent.layout;
+          rowLayoutsRef.current[index] = { y, height };
+        }}
+        style={[
+          styles.stepContainer,
+          isLast && { paddingBottom: 4 },
+          isBeingDragged && styles.stepContainerDragging,
+          isBeingDragged
+            ? { transform: [{ translateY: dragY }, { scale: 1.02 }] }
+            : shiftY !== 0
+              ? { transform: [{ translateY: shiftY }] }
+              : null,
+        ]}
+      >
         {/* Indikator titik & garis timeline continuous */}
         <View style={styles.timelineCol}>
-          {/* Garis putus-putus continuous yang menyambung antar kartu */}
-          {steps.length > 1 && (
-            <View
-              style={[
-                styles.timelineLineContainer,
-                isFirst && { top: 24 },
-                isLast && { height: 24, bottom: undefined },
-              ]}
-              pointerEvents="none"
-            >
-              <Svg height="100%" width="2" style={{ overflow: 'hidden' }}>
+          {/* Segmen garis atas (dari atas kartu ke tengah bullet) — hanya untuk kartu selain pertama */}
+          {steps.length > 1 && !isFirst && !isBeingDragged ? (
+            <View style={styles.timelineLineTop} pointerEvents="none">
+              <Svg height={24} width={2}>
                 <Path
-                  d="M1 0 L1 1500"
+                  d="M1 0 L1 24"
                   stroke="#FF8316"
                   strokeWidth={2}
                   strokeDasharray={[4, 4]}
                 />
               </Svg>
             </View>
-          )}
+          ) : null}
+
+          {/* Segmen garis bawah (dari tengah bullet ke bawah kartu) — hanya untuk kartu selain terakhir */}
+          {steps.length > 1 && !isLast && !isBeingDragged ? (
+            <View style={styles.timelineLineBottom} pointerEvents="none">
+              <Svg height={500} width={2}>
+                <Path
+                  d="M1 0 L1 500"
+                  stroke="#FF8316"
+                  strokeWidth={2}
+                  strokeDasharray={[4, 4]}
+                />
+              </Svg>
+            </View>
+          ) : null}
 
           {/* Titik Bullet */}
           <View
@@ -250,76 +436,90 @@ export default function TrailItineraryScreen() {
               : isActive
                 ? styles.stepCardActive
                 : null,
+            isBeingDragged && styles.stepCardDragging,
           ]}
         >
-          <Pressable
-            style={styles.cardMainRow}
-            onPress={() => router.push(`/poi/${item.poi.id}`)}
-            accessibilityRole="button"
-            accessibilityLabel={`Buka detail tenant ${item.poi.name}`}
-          >
-            {/* Foto Thumbnail Tenant */}
-            <View style={styles.thumbWrapper}>
-              {photoSource ? (
-                <Image source={photoSource} style={styles.tenantPhoto} resizeMode="cover" />
-              ) : (
-                <View style={styles.photoPlaceholder}>
-                  <MaterialCommunityIcons name="silverware-fork-knife" size={28} color="#FF8316" />
-                </View>
-              )}
+          <View style={styles.cardTopRow}>
+            <Pressable
+              style={styles.cardMainRow}
+              onPress={() => router.push(`/poi/${item.poi.id}`)}
+              accessibilityRole="button"
+              accessibilityLabel={`Buka detail tenant ${item.poi.name}`}
+            >
+              {/* Foto Thumbnail Tenant */}
+              <View style={styles.thumbWrapper}>
+                {photoSource ? (
+                  <Image source={photoSource} style={styles.tenantPhoto} resizeMode="cover" />
+                ) : (
+                  <View style={styles.photoPlaceholder}>
+                    <MaterialCommunityIcons name="silverware-fork-knife" size={28} color="#FF8316" />
+                  </View>
+                )}
 
-              {/* Rating Pill overlay di atas gambar */}
-              <View style={styles.ratingBadge}>
-                <Ionicons name="star" size={11} color="#FFCC24" />
-                <Text style={styles.ratingText}>
-                  {formatPoiRating(poiRatings[item.poi.id])}
-                </Text>
-              </View>
-            </View>
-
-            {/* Kolom Informasi Tenant */}
-            <View style={styles.tenantInfoCol}>
-              <View style={styles.nameAndTagsCol}>
-                <Text
-                  style={[styles.stepPoiName, isDeactivated && styles.textDeactivated]}
-                  numberOfLines={1}
-                >
-                  {item.poi.name}
-                </Text>
-
-                <View style={styles.categoryHalalRow}>
-                  <Text style={styles.categoryTagText}>{categoryName}</Text>
-                  <View style={styles.tagDot} />
-                  <Text style={styles.halalTagText}>{halalStatusText}</Text>
+                {/* Rating Pill overlay di atas gambar */}
+                <View style={styles.ratingBadge}>
+                  <Ionicons name="star" size={11} color="#FFCC24" />
+                  <Text style={styles.ratingText}>
+                    {formatPoiRating(poiRatings[item.poi.id])}
+                  </Text>
                 </View>
               </View>
 
-              {/* Rentang harga */}
-              <View style={styles.priceRow}>
-                <Text style={[styles.priceRangeText, isDeactivated && styles.priceDeactivated]}>
-                  {priceText}
-                </Text>
-                <Text style={styles.perPersonText}>/orang</Text>
-              </View>
+              {/* Kolom Informasi Tenant */}
+              <View style={styles.tenantInfoCol}>
+                <View style={styles.nameAndTagsCol}>
+                  <Text
+                    style={[styles.stepPoiName, isDeactivated && styles.textDeactivated]}
+                    numberOfLines={1}
+                  >
+                    {item.poi.name}
+                  </Text>
 
-              {/* Garis Divider tipis */}
-              <View style={styles.cardInnerDivider} />
+                  <View style={styles.categoryHalalRow}>
+                    <Text style={styles.categoryTagText}>{categoryName}</Text>
+                    <View style={styles.tagDot} />
+                    <Text style={styles.halalTagText}>{halalStatusText}</Text>
+                  </View>
+                </View>
 
-              {/* Jarak jalan & waktu */}
-              <View style={styles.distanceWalkRow}>
-                <Text style={styles.distanceText}>{item.distanceFromPreviousM}m</Text>
-                <View style={styles.walkMetaBadge}>
-                  <Ionicons name="walk" size={13} color="#A6A6A6" />
-                  <Text style={styles.walkMinutesText}>~{item.estimatedWalkingMin} menit</Text>
+                {/* Rentang harga */}
+                <View style={styles.priceRow}>
+                  <Text style={[styles.priceRangeText, isDeactivated && styles.priceDeactivated]}>
+                    {priceText}
+                  </Text>
+                  <Text style={styles.perPersonText}>/orang</Text>
+                </View>
+
+                {/* Garis Divider tipis */}
+                <View style={styles.cardInnerDivider} />
+
+                {/* Jarak jalan & waktu */}
+                <View style={styles.distanceWalkRow}>
+                  <Text style={styles.distanceText}>{item.distanceFromPreviousM}m</Text>
+                  <View style={styles.walkMetaBadge}>
+                    <Ionicons name="walk" size={13} color="#A6A6A6" />
+                    <Text style={styles.walkMinutesText}>~{item.estimatedWalkingMin} menit</Text>
+                  </View>
                 </View>
               </View>
-            </View>
-          </Pressable>
+            </Pressable>
+
+            {canReorder ? (
+              <TrailDragHandle
+                index={index}
+                poiName={item.poi.name}
+                active={isBeingDragged}
+                onDragStart={handleDragStart}
+                onDragMove={handleDragMove}
+                onDragEnd={handleDragEnd}
+              />
+            ) : null}
+          </View>
 
           {isDone ? (
             <View style={styles.deactivatedActionsRow}>
               <View style={styles.doneBadge}>
-                <Ionicons name="checkmark-circle" size={14} color="#FF8316" />
+                <Ionicons name="checkmark-circle" size={16} color="#FF8316" />
                 <Text style={styles.doneBadgeText}>Selesai</Text>
               </View>
             </View>
@@ -367,7 +567,7 @@ export default function TrailItineraryScreen() {
             </View>
           )}
         </View>
-      </View>
+      </Animated.View>
     );
   };
 
@@ -449,51 +649,61 @@ export default function TrailItineraryScreen() {
 
       {/* Timeline List Container (Warna Krem #FFE0B8) */}
       <View style={styles.timelineListOuter}>
-        <FlatList
-          data={steps}
-          keyExtractor={(item) => item.poi.id}
-          renderItem={renderStepItem}
+        {pendingCount > 1 ? (
+          <View style={styles.reorderHintRow}>
+            <MaterialCommunityIcons name="drag" size={16} color="#9C571B" />
+            <Text style={styles.reorderHintText}>
+              Tahan & geser ikon di kanan kartu untuk atur urutan tenant
+            </Text>
+          </View>
+        ) : null}
+
+        <ScrollView
+          scrollEnabled={draggingIndex === null}
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
-          ListFooterComponent={
-            steps.length > 0 && pendingCount === 0 ? (
-              <View style={styles.allSkippedFooter}>
-                <MaterialCommunityIcons
-                  name={doneSteps.length > 0 ? 'flag-checkered' : 'map-marker-off'}
-                  size={32}
-                  color="#8E7164"
-                />
-                <Text style={styles.allSkippedText}>
-                  {doneSteps.length > 0
-                    ? `Trail selesai, ${doneSteps.length} tenant sudah kamu kunjungi`
-                    : 'Semua tenant pada rute telah dilewati'}
-                </Text>
-                <Pressable
-                  style={styles.replanBtn}
-                  onPress={doneSteps.length > 0 ? handleFinishTrail : handleReplan}
-                  accessibilityRole="button"
-                >
-                  <Text style={styles.replanBtnText}>
-                    {doneSteps.length > 0 ? 'Lihat Ringkasan' : 'Rencanakan Ulang'}
+        >
+          {steps.length > 0 ? (
+            <>
+              {steps.map((step, index) => renderStepItem(step, index))}
+              {pendingCount === 0 ? (
+                <View style={styles.allSkippedFooter}>
+                  <MaterialCommunityIcons
+                    name={doneSteps.length > 0 ? 'flag-checkered' : 'map-marker-off'}
+                    size={32}
+                    color="#8E7164"
+                  />
+                  <Text style={styles.allSkippedText}>
+                    {doneSteps.length > 0
+                      ? `Trail selesai, ${doneSteps.length} tenant sudah kamu kunjungi`
+                      : 'Semua tenant pada rute telah dilewati'}
                   </Text>
-                </Pressable>
-              </View>
-            ) : undefined
-          }
-          ListEmptyComponent={
-            session === undefined ? undefined : (
-              <View style={styles.emptyContainer}>
-                <MaterialCommunityIcons name="map-marker-off" size={48} color="#C4B4AB" />
-                <Text style={styles.emptyTitle}>
-                  {session ? 'Tidak ada tenant yang muat di rute ini' : 'Tidak ada trail yang sedang berjalan'}
-                </Text>
-                <Pressable style={styles.replanBtn} onPress={handleReplan} accessibilityRole="button">
-                  <Text style={styles.replanBtnText}>Rencanakan Ulang</Text>
-                </Pressable>
-              </View>
-            )
-          }
-        />
+                  <Pressable
+                    style={styles.replanBtn}
+                    onPress={doneSteps.length > 0 ? handleFinishTrail : handleReplan}
+                    accessibilityRole="button"
+                  >
+                    <Text style={styles.replanBtnText}>
+                      {doneSteps.length > 0 ? 'Lihat Ringkasan' : 'Rencanakan Ulang'}
+                    </Text>
+                  </Pressable>
+                </View>
+              ) : null}
+            </>
+          ) : session === undefined ? null : (
+            <View style={styles.emptyContainer}>
+              <MaterialCommunityIcons name="map-marker-off" size={48} color="#C4B4AB" />
+              <Text style={styles.emptyTitle}>
+                {session
+                  ? 'Tidak ada tenant yang muat di rute ini'
+                  : 'Tidak ada trail yang sedang berjalan'}
+              </Text>
+              <Pressable style={styles.replanBtn} onPress={handleReplan} accessibilityRole="button">
+                <Text style={styles.replanBtnText}>Rencanakan Ulang</Text>
+              </Pressable>
+            </View>
+          )}
+        </ScrollView>
       </View>
 
       {/* Modal Dialog Konfirmasi Keluar Trail sesuai Figma #251:80538 */}
@@ -734,11 +944,30 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   listContent: {
-    paddingBottom: 4,
+    paddingBottom: 8,
+  },
+  reorderHintRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    paddingBottom: 8,
+    paddingHorizontal: 6,
+  },
+  reorderHintText: {
+    fontFamily: fontFamily.medium,
+    fontSize: 11.5,
+    lineHeight: 15,
+    color: '#9C571B',
   },
   stepContainer: {
     flexDirection: 'row',
     paddingBottom: 12,
+    zIndex: 1,
+  },
+  stepContainerDragging: {
+    zIndex: 50,
+    elevation: 12,
   },
   timelineCol: {
     width: 28,
@@ -746,12 +975,22 @@ const styles = StyleSheet.create({
     paddingTop: 16,
     position: 'relative',
   },
-  timelineLineContainer: {
+  timelineLineTop: {
     position: 'absolute',
     top: 0,
+    height: 24,
+    left: 13,
+    width: 2,
+    overflow: 'hidden',
+    zIndex: 1,
+  },
+  timelineLineBottom: {
+    position: 'absolute',
+    top: 24,
     bottom: 0,
     left: 13,
     width: 2,
+    overflow: 'hidden',
     zIndex: 1,
   },
   stepBullet: {
@@ -795,6 +1034,16 @@ const styles = StyleSheet.create({
   stepCardActive: {
     borderColor: '#FF8316',
   },
+  stepCardDragging: {
+    backgroundColor: '#FFFDF9',
+    borderColor: '#FF8316',
+    borderWidth: 2,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.22,
+    shadowRadius: 12,
+    elevation: 10,
+  },
   stepCardDone: {
     backgroundColor: '#FFF8EF',
     borderColor: '#FFC17E',
@@ -812,10 +1061,27 @@ const styles = StyleSheet.create({
   priceDeactivated: {
     color: '#9E8070',
   },
+  cardTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
   cardMainRow: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
+  },
+  dragHandle: {
+    alignSelf: 'stretch',
+    width: 30,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 8,
+    backgroundColor: '#FAF7F4',
+  },
+  dragHandleActive: {
+    backgroundColor: '#FFF0DC',
   },
   thumbWrapper: {
     width: 97,
@@ -996,26 +1262,27 @@ const styles = StyleSheet.create({
   deactivatedActionsRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
     width: '100%',
-    paddingVertical: 2,
   },
   navStepBtnActiveFlex: {
     flex: 1,
     paddingHorizontal: 12,
   },
   doneBadge: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
+    justifyContent: 'center',
+    gap: 6,
     backgroundColor: '#FFF0DC',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 16,
   },
   doneBadgeText: {
     fontFamily: fontFamily.medium,
-    fontSize: 12,
+    fontSize: 13.5,
+    lineHeight: 18,
     color: '#FF8316',
   },
   noticeBanner: {

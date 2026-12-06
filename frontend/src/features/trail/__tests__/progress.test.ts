@@ -8,6 +8,7 @@ import {
   pendingTrailSteps,
   planTrail,
   remainingTrailBudget,
+  reorderTrailSteps,
   skipTrailStep,
   TrailSessionStore,
   undoSkipTrailStep,
@@ -185,6 +186,37 @@ describe('undoSkipTrailStep & jumpToTrailStep', () => {
   it('langsung ke step ketiga melewati step pending sebelumnya', () => {
     const s = jumpToTrailStep(completeTrailStep(newSession(), 'P01', T0), 2);
     expect(s.status).toEqual({ P01: 'done', P02: 'skipped', P03: 'pending' });
+  });
+});
+
+describe('reorderTrailSteps (drag & rearrange)', () => {
+  it('memindahkan tenant pending ke urutan baru dan menghitung ulang stepNumber serta jarak', () => {
+    const s = newSession(); // ['P01', 'P02', 'P03'] di 20m, 40m, 60m utara startPos
+    const moved = reorderTrailSteps(s, 2, 0, startPos);
+
+    expect(moved.steps.map((x) => x.poi.id)).toEqual(['P03', 'P01', 'P02']);
+    expect(moved.steps.map((x) => x.stepNumber)).toEqual([1, 2, 3]);
+    expect(activeTrailStepIndex(moved)).toBe(0);
+    // P03 sekarang di urutan pertama (~60m dari startPos), P01 kedua (~40m dari P03), P02 ketiga (~20m dari P01)
+    expect(moved.steps[0].distanceFromPreviousM).toBeGreaterThan(moved.steps[2].distanceFromPreviousM);
+  });
+
+  it('tidak mengizinkan memindahkan step done/skipped atau menukar ke slot done/skipped', () => {
+    const s = completeTrailStep(newSession(), 'P01', T0); // P01=done, P02=pending, P03=pending
+    expect(reorderTrailSteps(s, 0, 1, startPos)).toBe(s);
+    expect(reorderTrailSteps(s, 2, 0, startPos)).toBe(s);
+
+    const moved = reorderTrailSteps(s, 2, 1, startPos);
+    expect(moved.steps.map((x) => x.poi.id)).toEqual(['P01', 'P03', 'P02']);
+    expect(moved.status.P01).toBe('done');
+    expect(activeTrailStepIndex(moved)).toBe(1);
+  });
+
+  it('indeks sama atau di luar rentang mengembalikan objek sesi yang sama', () => {
+    const s = newSession();
+    expect(reorderTrailSteps(s, 1, 1, startPos)).toBe(s);
+    expect(reorderTrailSteps(s, -1, 1, startPos)).toBe(s);
+    expect(reorderTrailSteps(s, 0, 99, startPos)).toBe(s);
   });
 });
 
