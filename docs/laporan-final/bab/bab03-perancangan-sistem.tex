@@ -107,48 +107,160 @@ UI15--17 & Paspor Kuliner, Profil \& Form Ulasan & Trail tematik, stempel digita
 
 \section{Arsitektur Sistem dan Tumpukan Teknologi (Technology Stack)}
 
-Arsitektur sistem \textbf{ManganYuk!} menerapkan paradigma \textit{offline-first} dengan pemisahan jelas antara \textit{pipeline} kurasi konten di sisi pengembangan dan eksekusi aplikasi mandiri di perangkat Android pengguna, sebagaimana diilustrasikan pada Gambar~\ref{fig:arsitektur-sistem}.
+Arsitektur sistem \textbf{ManganYuk!} menerapkan paradigma \textit{offline-first} yang terbagi ke dalam tiga lapisan utama, sebagaimana diilustrasikan pada Gambar~\ref{fig:arsitektur-sistem}: (1) \textbf{Pipeline Konten \textit{Build-Time}} di sisi pengembangan yang mengolah foto, transkrip, serta sintesis suara Gemini TTS ke Supabase lalu mengekspornya menjadi bundel statis di dalam APK; (2) \textbf{Aplikasi Mobile Android} yang menjalankan seluruh fitur inti eksplorasi (geofence, pencarian, perencana rute, pemutaran audio, dan penyimpanan status lokal) secara mandiri di perangkat; serta (3) \textbf{Layanan Eksternal \textit{Runtime}} yang bersifat opsional dan menjaga privasi lokasi, yakni layanan peta/rute publik (OSM \& OSRM saat navigasi aktif) dan Backend REST API ManganYuk! (\texttt{/v1/auth}, \texttt{/v1/reviews}, \texttt{/v1/pois}, \texttt{/v1/passport}) yang terhubung ke Supabase PostgreSQL dan Storage tanpa pernah menerima koordinat GPS pengguna.
 
 \begin{figure}[H]
 \centering
 \resizebox{\textwidth}{!}{%
 \begin{tikzpicture}[
-  font=\sffamily\footnotesize,
-  box/.style={draw=black!75, thick, rounded corners=4pt, fill=blue!6, minimum width=3.4cm, minimum height=1.1cm, align=center, inner sep=5pt},
-  ext/.style={draw=black!75, thick, rounded corners=4pt, fill=orange!10, minimum width=3.4cm, minimum height=1.1cm, align=center, inner sep=5pt},
-  store/.style={draw=black!75, thick, rounded corners=4pt, fill=green!7, minimum width=3.2cm, minimum height=1.0cm, align=center, inner sep=5pt},
-  arr/.style={-{Stealth[length=2.5mm]}, thick, draw=black!70},
-  darr/.style={-{Stealth[length=2.5mm]}, dashed, thick, draw=black!60}
+  font=\sffamily\scriptsize,
+  >=Stealth,
+  every node/.style={execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000}},
+  pipebox/.style={
+    draw=black!70, line width=0.7pt, rounded corners=4pt,
+    fill=gray!10, text width=4.45cm, minimum height=1.85cm,
+    align=center, inner sep=5pt
+  },
+  appnode/.style={
+    draw=blue!55!black, line width=0.7pt, rounded corners=4pt,
+    fill=blue!5, text width=4.45cm, minimum height=2.25cm,
+    align=center, inner sep=5pt
+  },
+  storenode/.style={
+    draw=green!50!black, line width=0.7pt, rounded corners=4pt,
+    fill=green!7, text width=4.45cm, minimum height=2.25cm,
+    align=center, inner sep=5pt
+  },
+  extnode/.style={
+    draw=orange!75!black, line width=0.7pt, rounded corners=4pt,
+    fill=orange!10, text width=4.45cm, minimum height=2.25cm,
+    align=center, inner sep=5pt
+  },
+  grouptitle/.style={
+    draw=#1!75!black, line width=0.6pt, rounded corners=3pt,
+    fill=#1!14, font=\sffamily\bfseries\scriptsize,
+    inner xsep=8pt, inner ysep=3pt
+  },
+  arr/.style={-{Stealth[length=2.3mm, width=1.7mm]}, line width=0.7pt, draw=black!75},
+  biarr/.style={{Stealth[length=2.2mm, width=1.6mm]}-{Stealth[length=2.2mm, width=1.6mm]}, line width=0.7pt, draw=black!75},
+  darr/.style={{Stealth[length=2.2mm, width=1.6mm]}-{Stealth[length=2.2mm, width=1.6mm]}, dashed, line width=0.7pt, draw=orange!75!black},
+  lbl/.style={font=\sffamily\tiny, fill=white, inner sep=2pt, rounded corners=1.5pt}
 ]
 
-% Pipeline build-time
-\node[box, fill=gray!10] (content) at (0, 5.2) {\textbf{Bahan Konten}\\(\texttt{content/}: Foto, Audio TTS, Transkrip)};
-\node[box, fill=gray!10] (supa) at (5.2, 5.2) {\textbf{Supabase Content Pipeline}\\(Postgres + Storage + \texttt{export-content.ts})};
-\node[store] (bundle) at (10.4, 5.2) {\textbf{Bundel Lokal APK}\\(\texttt{pois.json}, \texttt{trails.json}, Foto, Audio)};
+% ==================== TIER 1: BUILD-TIME PIPELINE ====================
+\node[pipebox] (raw) at (0, 10.1) {
+  \textbf{Bahan Mentah Konten}\\[2pt]
+  \texttt{content/}: Foto Tenant,\\Naskah Cerita \& Transkrip
+};
+\node[pipebox] (tts) at (6.6, 10.1) {
+  \textbf{Generator Audio Narasi}\\[2pt]
+  \texttt{generate-audio.ts}\\(Gemini TTS + \texttt{ffmpeg} $\to$ MP3)
+};
+\node[pipebox] (supapipe) at (13.2, 10.1) {
+  \textbf{Supabase Content Pipeline}\\[2pt]
+  PostgreSQL + Storage\\(\texttt{poi-photos}, \texttt{poi-audio},\\\texttt{export-content.ts})
+};
 
-% Mobile App
-\node[box] (ui) at (0, 2.2) {\textbf{Antarmuka Expo Router}\\(Explore, Detail, Search, Trail, Paspor, Profil)};
-\node[box] (logic) at (5.2, 2.2) {\textbf{Engine Logika Lokal}\\(Geofence Haversine, Fuse.js, Trail NN, Rekomendasi)};
-\node[box] (sensor) at (10.4, 2.2) {\textbf{Layanan Perangkat}\\(\texttt{expo-location}, \texttt{task-manager}, \texttt{audio}, \texttt{notifications})};
-\node[store] (localdb) at (5.2, 0.0) {\textbf{Penyimpanan Perangkat}\\(Zustand, AsyncStorage, SecureStore)};
-
+\coordinate (pipetop) at ([yshift=10pt]raw.north);
 \begin{scope}[on background layer]
-  \node[draw=black!80, thick, rounded corners=6pt, fill=blue!2, fit=(ui)(logic)(sensor)(localdb), inner xsep=12pt, inner ysep=12pt, label={[font=\sffamily\bfseries\small, yshift=-14pt]north:Aplikasi Mobile Android ManganYuk! (React Native + Expo TypeScript)}] (appbox) {};
+  \node[
+    draw=black!50, dashed, line width=0.7pt, rounded corners=6pt,
+    fill=gray!4, fit=(raw)(tts)(supapipe)(pipetop),
+    inner xsep=10pt, inner ysep=9pt
+  ] (pipegroup) {};
 \end{scope}
+\node[grouptitle=gray, anchor=west] at ([xshift=10pt]pipegroup.north west)
+  {1. Pipeline Kurasi \& Bundling Konten (Build-Time / Sisi Pengembangan)};
 
-% External runtime services
-\node[ext] (osrm) at (0, -2.5) {\textbf{Layanan Peta \& Rute}\\Tile OSM (MapLibre) + OSRM Publik\\(\textit{Hanya koordinat rute saat navigasi})};
-\node[ext] (api) at (10.4, -2.5) {\textbf{Backend Mangan Yuk}\\(Express + Prisma + Supabase)\\(\texttt{/v1/passport}, \texttt{/v1/reviews}, tanpa koordinat)};
+% ==================== TIER 2: MOBILE APP ====================
+% Row 2A
+\node[appnode] (ui) at (0, 5.9) {
+  \textbf{Antarmuka (Expo Router)}\\[2pt]
+  Auth, Onboarding Wajib Izin,\\Peta \& Pop-up POI, Search,\\Navigasi, Trail (\textit{Drag-Reorder}),\\Paspor \& Profil
+};
+\node[appnode] (logic) at (6.6, 5.9) {
+  \textbf{Engine Logika Lokal}\\[2pt]
+  Geofence Haversine \& Cooldown,\\Search Fuse.js + Preferensi,\\Trail \textit{Nearest Neighbor},\\Rekomendasi Exit (F07)
+};
+\node[storenode] (bundle) at (13.2, 5.9) {
+  \textbf{Bundel Statis di APK}\\[2pt]
+  \texttt{pois.json} (31 POI), \texttt{trails.json},\\\texttt{taste-pairings.json},\\\texttt{area.geojson}, Foto \& Audio MP3
+};
 
-% Arrows
-\draw[arr] (content) -- node[above, font=\sffamily\scriptsize] {Unggah} (supa);
-\draw[arr] (supa) -- node[above, font=\sffamily\scriptsize] {Build-time export} (bundle);
-\draw[arr] (bundle) -- node[right, font=\sffamily\scriptsize] {Dibaca lokal} (logic);
-\draw[arr] (ui) -- (logic);
-\draw[arr] (logic) -- (sensor);
-\draw[arr] (logic) -- (localdb);
-\draw[darr] (ui) -- node[left, font=\sffamily\scriptsize] {Tile / Rute} (osrm);
-\draw[darr] (localdb) -- node[right, font=\sffamily\scriptsize] {Sync + fallback} (api);
+% Row 2B
+\node[appnode] (device) at (0, 2.2) {
+  \textbf{Peta, Audio \& Layanan OS}\\[2pt]
+  MapLibre RN, Kompas,\\\texttt{expo-location}, \texttt{task-manager},\\\texttt{notifications}, \texttt{audio},\\\texttt{speech}, \texttt{media-library}
+};
+\node[storenode] (storage) at (6.6, 2.2) {
+  \textbf{State \& Penyimpanan Lokal}\\[2pt]
+  Zustand, AsyncStorage\\(Preferensi, Kunjungan,\\Sesi Trail), SecureStore (JWT)
+};
+\node[appnode] (sync) at (13.2, 2.2) {
+  \textbf{Klien Sinkronisasi API}\\[2pt]
+  \texttt{apiFetch} + Rotasi Token JWT,\\Antrean \textit{Offline Sync} Preferensi,\\Cache Ulasan \& Rating POI
+};
+
+\coordinate (apptop) at ([yshift=11pt]ui.north);
+\begin{scope}[on background layer]
+  \node[
+    draw=blue!60!black, line width=0.85pt, rounded corners=7pt,
+    fill=blue!2, fit=(ui)(logic)(bundle)(device)(storage)(sync)(apptop),
+    inner xsep=10pt, inner ysep=10pt
+  ] (appgroup) {};
+\end{scope}
+\node[grouptitle=blue, anchor=west] at ([xshift=10pt]appgroup.north west)
+  {2. Aplikasi Mobile Android ManganYuk! (React Native 0.88 + Expo SDK 58 TypeScript)};
+
+% ==================== TIER 3: EXTERNAL RUNTIME ====================
+\node[extnode] (osrm) at (0, -2.3) {
+  \textbf{Layanan Peta \& Rute Publik}\\[2pt]
+  Tile Peta OpenStreetMap\\+ OSRM Walking Route API\\(\textit{Aktif saat buka peta/navigasi})
+};
+\node[extnode] (supacloud) at (6.6, -2.3) {
+  \textbf{Supabase Cloud (DB \& Storage)}\\[2pt]
+  PostgreSQL (\texttt{users}, \texttt{profiles},\\\texttt{reviews}, \texttt{passport\_stamps})\\+ Bucket \texttt{review-photos}
+};
+\node[extnode] (api) at (13.2, -2.3) {
+  \textbf{Backend REST API ManganYuk!}\\[2pt]
+  Express 5 + Prisma + Helmet/Zod\\(\texttt{/v1/auth}, \texttt{/v1/reviews}, \texttt{/v1/pois},\\\texttt{/v1/passport} --- \textit{tanpa koordinat})
+};
+
+\coordinate (exttop) at ([yshift=10pt]osrm.north);
+\begin{scope}[on background layer]
+  \node[
+    draw=orange!70!black, dashed, line width=0.7pt, rounded corners=6pt,
+    fill=orange!3, fit=(osrm)(supacloud)(api)(exttop),
+    inner xsep=10pt, inner ysep=9pt
+  ] (extgroup) {};
+\end{scope}
+\node[grouptitle=orange, anchor=west] at ([xshift=10pt]extgroup.north west)
+  {3. Layanan Eksternal Saat Runtime (Online Opsional \& Terjaga Privasi Lokasi)};
+
+% ==================== CONNECTIONS ====================
+% Tier 1 internal
+\draw[arr] (raw.east) -- node[above=2pt, font=\sffamily\tiny] {Transkrip} (tts.west);
+\draw[arr] (tts.east) -- node[above=2pt, font=\sffamily\tiny] {Unggah aset} (supapipe.west);
+
+% Tier 1 -> Tier 2
+\draw[arr] (supapipe.south) -- node[lbl, pos=0.46] {Ekspor build-time} (bundle.north);
+
+% Tier 2 horizontal
+\draw[biarr] (ui.east) -- node[above=2pt, font=\sffamily\tiny] {State \& Aksi} (logic.west);
+\draw[arr] (bundle.west) -- node[above=2pt, font=\sffamily\tiny] {Baca offline} (logic.east);
+\draw[biarr] (storage.east) -- node[above=2pt, font=\sffamily\tiny] {Baca/Tulis} (sync.west);
+
+% Tier 2 vertical & orthogonal
+\draw[biarr] (ui.south) -- node[lbl] {Render \& Izin} (device.north);
+\draw[biarr] (logic.south) -- node[lbl] {Persistensi} (storage.north);
+\draw[biarr] ([xshift=-1.35cm]logic.south) -- ++(0,-0.72) -| node[lbl, pos=0.25] {Event GPS \& Audio} ([xshift=1.35cm]device.north);
+
+% Tier 2 <-> Tier 3
+\draw[darr] (device.south) -- node[lbl, pos=0.31] {Tile \& Rute HTTPS} (osrm.north);
+\draw[darr] (sync.south) -- node[lbl, pos=0.45] {HTTPS JSON \& Foto} (api.north);
+
+% Tier 3 internal
+\draw[biarr] (api.west) -- node[above=2pt, font=\sffamily\tiny] {Prisma \& SDK} (supacloud.east);
 
 \end{tikzpicture}%
 }
@@ -167,12 +279,12 @@ Tumpukan teknologi final yang digunakan beserta catatan perubahannya dari rencan
 \hline
 \cellcolor[HTML]{D9EAF7}\textbf{Komponen} & \cellcolor[HTML]{D9EAF7}\textbf{Teknologi Final} & \cellcolor[HTML]{D9EAF7}\textbf{Fungsi Penggunaan} & \cellcolor[HTML]{D9EAF7}\textbf{Catatan Perubahan dari Minggu ke-9} \\ \hline
 \endhead
-Aplikasi Mobile & React Native 0.88 + Expo SDK 58 (TypeScript), Expo Router & Pengembangan antarmuka, navigasi, dan build APK Android & Sesuai rencana awal. \\ \hline
+Aplikasi Mobile & React Native 0.88 + Expo SDK 58 (TypeScript), Expo Router & Pengembangan antarmuka, onboarding wajib izin, navigasi, dan build APK Android & Sesuai rencana awal dengan penguatan alur onboarding \& privasi. \\ \hline
 Layanan Lokasi & \texttt{expo-location} + \texttt{expo-task-manager} + modul geofence internal & Pembacaan GPS akurasi tinggi, \textit{foreground service} Mode Jelajah, kompas, \textit{haversine}, \textit{hysteresis}, dan \textit{cooldown} & Radius \textit{proximity} disesuaikan dari 5 m ke 10 m pada W11. \\ \hline
-Peta dan Navigasi & MapLibre React Native (tile OSM) + OSRM publik (profil pejalan kaki) & Render peta, batas kawasan GeoJSON, marker 31 POI, dan rute jalan kaki (\textit{fallback} garis lurus) & Beralih dari \texttt{react-native-maps} ke MapLibre dan menambah rute OSRM (v1.3, v1.6, v1.7). \\ \hline
-Penyimpanan Data & JSON lokal (\texttt{pois.json}), AsyncStorage, \texttt{expo-secure-store}, Zustand & Data 31 POI \textit{offline}, preferensi, riwayat kunjungan, progres trail, dan sesi akun lokal & Ditambah \texttt{expo-secure-store} untuk akun lokal F11. \\ \hline
-Audio dan Multimedia & \texttt{expo-audio}, \texttt{expo-speech}, \texttt{expo-haptics}, \texttt{expo-notifications}, \texttt{expo-image-picker} & Pemutaran narasi TTS lokal, panduan suara navigasi, getaran, notifikasi \textit{lock screen}, dan foto ulasan & Ditambah \texttt{expo-image-picker} untuk foto ulasan F10. \\ \hline
-Pencarian \& Backend & Fuse.js; Backend Node.js (Express + Prisma) + Supabase (Postgres \& Storage) & Pencarian lokal toleran \textit{typo}; \textit{pipeline} ekspor konten dan REST API \texttt{/v1/passport} \& \texttt{/v1/reviews} & Backend ditambahkan pada W14 untuk sinkronisasi ulasan dan paspor (v1.9). \\ \hline
+Peta dan Navigasi & MapLibre React Native (tile OSM) + OSRM publik (profil pejalan kaki) & Render peta, batas kawasan GeoJSON, marker interaktif + pop-up 31 POI, dan rute jalan kaki (\textit{fallback} garis lurus) & Beralih dari \texttt{react-native-maps} ke MapLibre dan menambah rute OSRM (v1.3, v1.6, v1.7). \\ \hline
+Penyimpanan Data & JSON lokal (\texttt{pois.json}), AsyncStorage, \texttt{expo-secure-store}, Zustand & Data 31 POI \textit{offline}, sinkronisasi preferensi kuliner, riwayat kunjungan, sesi trail (\textit{drag-reorder}), dan token JWT & Ditambah \texttt{expo-secure-store} untuk sesi JWT serta antrean sinkronisasi preferensi lintas perangkat. \\ \hline
+Audio dan Multimedia & Gemini TTS + \texttt{ffmpeg} (build-time); \texttt{expo-audio}, \texttt{expo-speech}, \texttt{expo-haptics}, \texttt{expo-notifications}, \texttt{expo-image-picker}, \texttt{expo-media-library}, \texttt{react-native-view-shot} & Sintesis \& pemutaran narasi audio lokal, panduan suara navigasi, notifikasi interaktif, unggah foto ulasan, dan simpan stempel ke galeri & Ditambah pipeline Gemini TTS, \texttt{expo-image-picker} (foto ulasan), dan ekspor stempel paspor ke galeri. \\ \hline
+Pencarian \& Backend & Fuse.js; Backend Node.js (Express 5 + Prisma + Helmet/Zod) + Supabase (PostgreSQL \& Storage) & Pencarian lokal toleran \textit{typo} terhubung preferensi; \textit{pipeline} konten serta REST API \texttt{/v1/auth}, \texttt{/v1/reviews}, \texttt{/v1/pois}, dan \texttt{/v1/passport} & Diperluas mencakup autentikasi JWT, sinkronisasi preferensi, rating POI publik, dan unggah foto ulasan ke bucket \texttt{review-photos}. \\ \hline
 \end{longtable}
 
 \section{Pengungkapan Penggunaan AI dan Perangkat Pengembangan (AI and Tools Disclosure)}

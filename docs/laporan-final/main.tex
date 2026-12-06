@@ -26,7 +26,7 @@
 % ---------- Tabel ----------
 \usepackage{array}
 \usepackage{longtable}
-\usepackage{multirow}
+\IfFileExists{multirow.sty}{\usepackage{multirow}}{\newcommand{\multirow}[3]{\smash{\parbox[t]{\linewidth}{##3}}}}
 \IfFileExists{colortbl.sty}{\usepackage[table]{xcolor}}{%
   \usepackage{xcolor}\newcommand{\cellcolor}[2][]{}\newcommand{\rowcolor}[2][]{}}
 \usepackage{enumitem}
