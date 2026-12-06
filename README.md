@@ -1,150 +1,233 @@
-# Mangan Yuk 🍜
+# Mangan Yuk
 
-Tugas Besar II4011 Transformasi Digital — aplikasi mobile pemandu wisata kuliner
-berbasis lokasi (peta OSM, geofence, narasi audio, trail, dan paspor kuliner).
+Tugas Besar II4011 Transformasi Digital: aplikasi mobile pemandu wisata kuliner berbasis lokasi
+untuk kawasan **Sudirman Street Food**, Bandung. Pengguna menjelajah 31 tenant lewat peta,
+mendengar cerita kuliner tiap tenant, merencanakan rute jajan, dan mengumpulkan stempel di
+Paspor Kuliner.
 
-Repo ini berbentuk **monorepo**:
+## Kelompok 6
 
-| Folder        | Isi                                                         | Pemilik  |
-|---------------|-------------------------------------------------------------|----------|
-| `frontend/`   | 📱 Aplikasi mobile — Expo + TypeScript + expo-router        | FE       |
-| `backend/`    | 🗄️ Proyek Supabase — skema DB, seed, storage, skrip ekspor | BE + DB  |
-| `content/`    | 🎨 Bahan mentah: foto, audio, transkrip POI                 | Konten   |
-| `unit-test/`  | 🧪 Suite unit test per kebutuhan PRD (F01–F10)              | QA + FE + BE |
-| `docs/`       | 📄 PRD, desain, pengujian, compliance matrix, log AI        | Semua    |
-| `.github/`    | ⚙️ CI: lint/typecheck/test FE, cek migration BE             | —        |
+| No. | Nama                        | NIM      | Peran                                        |
+|-----|-----------------------------|----------|----------------------------------------------|
+| 1   | Raka Adhitya Nugraha        | 18223013 | Project Manager & Scrum Master               |
+| 2   | Dita Maheswari              | 13523125 | Back End, DB, Geofence & Location Tracking   |
+| 3   | Theresia Ivana M. S         | 18223126 | Back End, DB & Logic Engine                  |
+| 4   | Samantha Laqueenna Ginting  | 13523138 | Front End & UI Implementation                |
+| 5   | Anggita Najmi Layali        | 18223122 | UI/UX Designer & Multimodal Content          |
 
-## Alur data
+## Fitur utama
+
+- **Explore**: peta OpenStreetMap (MapLibre) dengan batas kawasan dan marker tenant. Search bar
+  menampilkan saran tenant dan menu saat mengetik, tanpa pindah halaman.
+- **Mode Jelajah**: geofence mendeteksi tenant terdekat, mengirim notifikasi, dan memutar narasi
+  audio otomatis saat Mode Jalan aktif. Pelacakan tetap jalan di background.
+- **Detail tenant**: tiga foto, narasi audio dan transkrip, status jam buka ala Google Maps
+  (ketuk untuk jadwal seminggu), menu dan harga, serta ulasan pengunjung.
+- **Pencarian & filter**: toleran salah ketik (Fuse.js), filter harga, rasa, jenis makanan,
+  dan buka sekarang, terhubung dengan preferensi pengguna.
+- **Navigasi**: rute jalan kaki dan kompas menuju tenant.
+- **Rekomendasi**: saran tenant berikutnya berdasarkan pasangan rasa dan jam ramai.
+- **Trail planner**: susun rute beberapa tenant dan atur ulang urutannya dengan drag.
+- **Paspor Kuliner**: stempel per tenant yang dikunjungi, ulasan dengan foto, dan rating.
+- **Akun & pengaturan**: daftar, masuk, reset kata sandi, hapus akun, preferensi rasa/halal,
+  serta toggle notifikasi, lokasi, dan Mode Jalan.
+
+Konten tenant (data, foto, audio) dibundel di dalam aplikasi sehingga tetap bisa dipakai offline.
+Koneksi internet hanya dibutuhkan untuk akun, ulasan, dan sinkronisasi paspor.
+
+## Arsitektur
 
 ```
-content/  ──(unggah)──▶  Supabase (backend/)  ──(npm run export)──▶  frontend/src/data + assets/content
-                                │
-                                └──(npm run gen:types)──▶  frontend/src/types/database.types.ts
+                     ┌──────────────────────────────┐
+  frontend/ (Expo) ──┤ konten POI: dibundel (offline)│
+         │           └──────────────────────────────┘
+         │ HTTPS  EXPO_PUBLIC_API_URL
+         ▼
+  backend/ (Express API, Railway) ──Prisma──▶ Supabase Postgres (hosted)
+                                                     ▲
+  content/ ──unggah──▶ Supabase ──npm run export──▶ frontend/src/data + assets
 ```
 
-Aplikasi **tidak** memanggil Supabase saat runtime: semua konten POI dibundel
-ke dalam aplikasi (offline-first). File bertanda ⚙️ adalah hasil generate —
-jangan diedit manual, jalankan ulang skripnya.
+| Folder       | Isi                                                                         |
+|--------------|-----------------------------------------------------------------------------|
+| `frontend/`  | Aplikasi mobile: Expo SDK 58, React Native, TypeScript, expo-router, Zustand |
+| `backend/`   | API Express 5 + Prisma (auth, ulasan, paspor) dan proyek Supabase (migration, seed, skrip ekspor) |
+| `content/`   | Bahan mentah: foto, audio, transkrip tenant                                 |
+| `unit-test/` | Suite unit test per kebutuhan PRD (F01–F10)                                 |
+| `docs/`      | PRD, desain, spesifikasi API (OpenAPI), pengujian, keamanan, laporan final  |
+| `.github/`   | CI: lint, typecheck, dan test frontend; lint migration backend              |
+
+### API backend
+
+Semua endpoint ada di bawah `/v1`. Spesifikasi lengkap ada di [docs/api/openapi.yaml](docs/api/openapi.yaml).
+
+| Prefix         | Fungsi                                                                  |
+|----------------|-------------------------------------------------------------------------|
+| `/v1/auth`     | register, login, refresh, logout, profil (`/me`), preferensi, reset kata sandi |
+| `/v1/reviews`  | ulasan milik pengguna: buat, ubah, hapus                                |
+| `/v1/pois`     | ulasan publik per tenant dan rating                                     |
+| `/v1/passport` | stempel dan ulasan Paspor Kuliner                                       |
+| `/health`      | cek server hidup                                                        |
 
 ## Prasyarat
 
-| Tool                          | Versi       | Dipakai untuk                         |
-|-------------------------------|-------------|---------------------------------------|
-| Node.js                       | 20 LTS      | frontend & backend                    |
-| Git                           | terbaru     |                                       |
-| Docker Desktop                | terbaru     | Supabase lokal (`supabase start`)     |
-| Expo Go / Android Studio / Xcode | —        | menjalankan aplikasi                  |
+| Tool                              | Versi   | Dipakai untuk                                  |
+|-----------------------------------|---------|------------------------------------------------|
+| Node.js                           | 20 LTS  | frontend dan backend                           |
+| Git                               | terbaru |                                                |
+| Android Studio / perangkat Android | —      | development build (lokasi background)          |
+| Docker Desktop                    | terbaru | opsional, hanya untuk Supabase lokal           |
 
-Supabase CLI sudah termasuk di `backend/package.json`, jadi tidak perlu dipasang global.
-
-## Cara menjalankan
+## Menjalankan aplikasi
 
 ### 1. Clone
 
 ```bash
-git clone <url-repo> mangan-yuk
-cd mangan-yuk
+git clone https://github.com/DitaMaheswari05/mangan_yuk.git
+cd mangan_yuk
 ```
 
-### 2. Backend (Supabase lokal)
-
-Pastikan Docker Desktop sudah berjalan.
-
-```bash
-cd backend
-npm install
-cp .env.example .env          # Windows PowerShell: Copy-Item .env.example .env
-npm run db:start              # menjalankan Postgres + Storage + Studio, menerapkan migration & seed
-```
-
-Setelah selesai, CLI menampilkan `API URL` dan `service_role key`.
-Isi keduanya ke `backend/.env`. Studio bisa dibuka di http://127.0.0.1:54323.
-
-Lalu sinkronkan ke frontend:
-
-```bash
-npm run gen:types             # → frontend/src/types/database.types.ts
-npm run export                # → frontend/src/data/*.json + frontend/assets/content/
-```
-
-> Langkah ini hanya perlu diulang jika skema atau konten di database berubah.
-> Anggota FE yang hanya mengerjakan UI bisa langsung ke langkah 3.
-
-### 3. Frontend (Expo)
+### 2. Frontend
 
 ```bash
 cd frontend
 npm install
-npx expo install --fix        # menyelaraskan versi paket dengan SDK Expo (wajib saat setup pertama)
-npm start
+cp .env.example .env        # Windows PowerShell: Copy-Item .env.example .env
 ```
 
-- Tekan `a` untuk Android emulator, `i` untuk iOS simulator, atau scan QR dengan Expo Go.
-- Fitur lokasi di background (geofence) **tidak berjalan di Expo Go**; gunakan development build:
-  ```bash
-  npx expo run:android        # atau: npx eas build --profile development
-  ```
+Isi `frontend/.env`:
 
-### 4. Cek kualitas kode & pengujian (static & unit test)
+| Variabel                    | Isi                                                                     |
+|-----------------------------|-------------------------------------------------------------------------|
+| `EXPO_PUBLIC_API_URL`       | URL backend **lengkap dengan `https://` dan `/v1`**, misalnya URL Railway tim |
+| `EXPO_PUBLIC_MOCK_LOCATION` | `1` = posisi palsu di Sudirman Street Food (hanya mode development)     |
+
+Lalu jalankan:
 
 ```bash
-# Frontend (lint, typecheck, Jest: src/**/__tests__ + unit-test/)
+npx expo start -c           # -c wajib setiap kali .env berubah
+npx expo run:android        # development build; fitur lokasi background tidak jalan di Expo Go
+```
+
+### 3. Backend (opsional, untuk mengembangkan API)
+
+Backend produksi sudah berjalan di Railway, jadi langkah ini hanya perlu kalau mengubah kode API.
+
+```bash
+cd backend
+npm install
+cp .env.example .env
+npx prisma generate
+npm run dev                 # http://localhost:3000/v1
+```
+
+Isi `backend/.env` dengan `DATABASE_URL`, `DIRECT_URL`, `SUPABASE_URL`,
+`SUPABASE_SERVICE_ROLE_KEY`, dan `JWT_SECRET` (minimal 32 karakter). Jangan pernah commit file ini.
+
+Untuk mencoba API lokal dari HP fisik, isi `EXPO_PUBLIC_API_URL` dengan IP laptop di Wi-Fi yang sama
+(contoh `http://192.168.0.10:3000/v1`), bukan `localhost`.
+
+Konten dan skema database dikelola lewat Supabase. Langkahnya (migration, `npm run gen:types`,
+`npm run export`) ada di [backend/README.md](backend/README.md).
+
+### 4. Pengujian
+
+```bash
+# Frontend: ESLint, TypeScript, Jest (src/**/__tests__ dan unit-test/)
 cd frontend
 npm run lint
 npm run typecheck
 npm test
 
-# Backend (Vitest, typecheck, validasi Prisma)
+# Backend: TypeScript, validasi Prisma, Vitest
 cd ../backend
-npx prisma generate
 npm run typecheck
 npx prisma validate
 npm test
 ```
 
-## Peta folder
+Laporan hasil pengujian ada di [docs/testing/](docs/testing/).
 
-| Path                                   | Keterangan                                                    |
-|----------------------------------------|---------------------------------------------------------------|
-| `frontend/app/`                        | Screen (expo-router): onboarding, tab, detail POI, navigasi, trail |
-| `frontend/src/features/<fitur>/`       | Logika per requirement (F01–F10), lihat tabel di bawah        |
-| `frontend/src/components/map/`         | Komponen peta: `OsmMap`, `PoiMarker`, `RouteLine`, dst.       |
-| `frontend/src/components/ui/`          | Komponen UI umum (tombol, kartu, dll.)                        |
-| `frontend/src/tasks/`                  | Background task lokasi (geofence)                             |
-| `frontend/src/store/`                  | State global (Zustand)                                        |
-| `frontend/src/storage/`                | Data lokal pengguna (AsyncStorage)                            |
-| `frontend/src/lib/`                    | Utilitas: `geo.ts` (haversine), `time.ts`                     |
-| `frontend/src/constants/`              | `config.ts` (radius geofence dll.), `map.ts` (URL tile OSM)   |
-| `frontend/src/types/`                  | ⚙️ `database.types.ts` (generate), `content.ts`               |
-| `frontend/src/data/`                   | ⚙️ `pois.json`, `trails.json`, `area.geojson` (hasil ekspor)  |
-| `frontend/assets/content/`             | ⚙️ Foto & audio POI (hasil ekspor)                            |
-| `backend/supabase/migrations/`         | Skema tabel, urut berdasarkan timestamp                       |
-| `backend/supabase/seed.sql`            | Data awal 10 POI                                              |
-| `backend/supabase/storage/`            | Struktur bucket foto & audio                                  |
-| `backend/scripts/`                     | `export-content.ts`, `gen-types.sh`                           |
-| `content/`                             | Bahan mentah; aturan penamaan di `content/README.md`          |
-| `docs/`                                | PRD, desain, pengujian, compliance matrix, log AI             |
+## Deploy
+
+**Backend → Railway.** Service memakai Root Directory `/backend` dan file konfigurasi
+[backend/railway.json](backend/railway.json) (build `prisma generate`, start `npm start`).
+Variabel yang perlu diisi di Railway:
+
+```
+NODE_ENV=production
+TRUST_PROXY=1
+RESET_LINK_BASE=manganyuk://reset
+JWT_SECRET=...
+DATABASE_URL=...
+DIRECT_URL=...
+SUPABASE_URL=...
+SUPABASE_SERVICE_ROLE_KEY=...
+```
+
+`PORT` diisi otomatis oleh Railway. Alternatif gratis lewat Render tersedia di
+[render.yaml](render.yaml) (New → Blueprint).
+
+**Aplikasi → EAS Build.** `.env` tidak ikut ke server build, jadi daftarkan URL API di EAS:
+
+```bash
+cd frontend
+eas env:create --name EXPO_PUBLIC_API_URL --value https://<domain-backend>/v1 \
+  --environment production --visibility plaintext
+eas build --profile production-apk --platform android
+```
+
+## Peta folder frontend
+
+| Path                               | Keterangan                                                   |
+|------------------------------------|--------------------------------------------------------------|
+| `app/(tabs)/`                      | Tab utama: Explore, Cari, Trail, Profil                      |
+| `app/poi/[id].tsx`                 | Detail tenant                                                |
+| `app/navigate/[poiId].tsx`         | Navigasi dan kompas                                          |
+| `app/trail/`                       | Planner, itinerary, ringkasan trail                          |
+| `app/onboarding/`, `app/auth/`     | Onboarding izin dan preferensi, login dan daftar             |
+| `app/passport.tsx`                 | Paspor Kuliner                                               |
+| `src/features/<fitur>/`            | Logika per requirement (tabel di bawah)                      |
+| `src/components/`                  | Komponen peta, POI, paspor, rekomendasi, UI umum             |
+| `src/tasks/`                       | Background task lokasi dan aksi notifikasi                   |
+| `src/store/`                       | State global (Zustand)                                       |
+| `src/storage/`                     | AsyncStorage dan SecureStore (token)                         |
+| `src/lib/`                         | Klien API, geo (haversine), waktu, validasi                  |
+| `src/data/`                        | ⚙️ `pois.json`, `trails.json`, `area.geojson` (hasil ekspor) |
+
+File bertanda ⚙️ adalah hasil generate. Jangan diedit manual, jalankan ulang skripnya.
 
 ### Requirement → folder fitur
 
-| ID  | Fitur                      | Folder `frontend/src/features/`      |
-|-----|----------------------------|--------------------------------------|
-| F01 | Lokasi pengguna            | `location/`                          |
-| F02 | Geofence + notifikasi      | `geofence/`, `notifications/`        |
-| F03 | Detail POI + audio         | `poi/`, `audio/`                     |
-| F04 | Audio dari notifikasi      | `audio/`, `notifications/`           |
-| F05 | Pencarian                  | `search/`                            |
-| F06 | Navigasi                   | `navigation/`                        |
-| F07 | Rekomendasi                | `recommendation/`                    |
-| F08 | Trail planner              | `trail/`                             |
-| F10 | Paspor kuliner             | `passport/`                          |
+| ID  | Fitur                        | `frontend/src/features/`        |
+|-----|------------------------------|---------------------------------|
+| F01 | Lokasi pengguna              | `location/`                     |
+| F02 | Geofence dan notifikasi      | `geofence/`, `notifications/`   |
+| F03 | Detail tenant dan audio      | `poi/`, `audio/`                |
+| F04 | Mode Jalan (audio otomatis)  | `audio/`, `notifications/`      |
+| F05 | Pencarian dan filter         | `search/`                       |
+| F06 | Navigasi                     | `navigation/`                   |
+| F07 | Rekomendasi                  | `recommendation/`               |
+| F08 | Trail planner                | `trail/`                        |
+| F09 | Privasi lokasi dan izin      | `onboarding/`, `settings/`      |
+| F10 | Paspor Kuliner               | `passport/`, `visits/`          |
 
 ## Alur kerja tim
 
-- Branch dari `main`: `fe/<fitur>`, `be/<fitur>`, `docs/<topik>`.
-- Perubahan skema DB **selalu** lewat migration baru: `cd backend && npm run db:new <nama>`;
-  jangan mengedit migration yang sudah di-merge.
+- Buat branch dari `main`: `fe/<fitur>`, `be/<fitur>`, `fix/<topik>`, `docs/<topik>`.
+- Perubahan skema database selalu lewat migration baru (`cd backend && npm run db:new <nama>`).
+  Jangan mengedit migration yang sudah di-merge.
 - CI hanya berjalan untuk folder yang berubah (`frontend/**` atau `backend/**`).
-- Catat penggunaan AI di `docs/ai-development-log.md`.
+- Catat penggunaan AI di [docs/ai-development-log.md](docs/ai-development-log.md).
+- Kebijakan keamanan (OWASP Mobile Top 10, MASVS) ada di [docs/SECURITY.md](docs/SECURITY.md).
 
-Detail tambahan: [frontend/README.md](frontend/README.md) · [backend/README.md](backend/README.md) · [content/README.md](content/README.md)
+Dokumentasi lain: [frontend/README.md](frontend/README.md) · [backend/README.md](backend/README.md) ·
+[content/README.md](content/README.md) · [unit-test/README.md](unit-test/README.md)
+
+## Terima kasih
+
+Terima kasih kepada teman-teman yang sudah membantu beta testing Mangan Yuk:
+
+1. Aulia
+2. Sonya
+3. Fina
