@@ -12,11 +12,12 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { OsmMap } from '@/components/map/OsmMap';
+import { PoiDetailPopup } from '@/components/map/PoiDetailPopup';
 import { colors, fontFamily } from '@/constants/theme';
 import { announceArrival, AudioQueue } from '@/features/audio';
 import { TtsService } from '@/features/audio/tts';
 import { GeofenceRuntime } from '@/features/geofence';
-import { useUserLocation } from '@/features/location';
+import { haversineM, useUserLocation } from '@/features/location';
 import {
   computeNavigationStatus,
   computeRouteNavigationStatus,
@@ -27,6 +28,7 @@ import {
 } from '@/features/navigation';
 import { NavigationSession } from '@/features/navigation/session';
 import { getPoiById } from '@/features/poi';
+import { usePoiRatings } from '@/features/passport';
 import { sanitizePoiId } from '@/lib/validation';
 import { useVisitedPoiIds, VisitRepository } from '@/features/visits';
 import { completeTrailStep, TrailSessionStore, useTrailSession } from '@/features/trail';
@@ -41,6 +43,8 @@ export default function NavigateScreen() {
   const cleanPoiId = useMemo(() => sanitizePoiId(poiId), [poiId]);
   const targetPoi = useMemo(() => (cleanPoiId ? getPoiById(cleanPoiId) : undefined), [cleanPoiId]);
   const visitedPoiIds = useVisitedPoiIds();
+  const poiRatings = usePoiRatings();
+  const [popupPoi, setPopupPoi] = useState<Poi | null>(null);
 
   // Lokasi & Heading Kompas
   const { position, permission } = useUserLocation();
@@ -226,6 +230,16 @@ export default function NavigateScreen() {
     }
   }, [position, targetPoi]);
 
+  const popupPoiDistanceM = useMemo(() => {
+    if (!popupPoi || !position) return null;
+    return Math.round(
+      haversineM(position.coordinate, {
+        latitude: popupPoi.latitude,
+        longitude: popupPoi.longitude,
+      }),
+    );
+  }, [popupPoi, position]);
+
   if (!targetPoi) {
     return (
       <View style={[styles.centerContainer, { paddingTop: insets.top }]}>
@@ -248,9 +262,11 @@ export default function NavigateScreen() {
       <OsmMap
         mapRef={mapRef}
         userPosition={position}
-        selectedPoiId={targetPoi.id}
+        selectedPoiId={popupPoi?.id ?? targetPoi.id}
         visitedPoiIds={visitedPoiIds}
         routePoints={routePoints}
+        onSelectPoi={(poi) => setPopupPoi(poi)}
+        onMapPress={() => setPopupPoi(null)}
       />
 
       {/* Header Bar Navigasi Mengambang sesuai Figma #334:43229 */}
@@ -336,7 +352,7 @@ export default function NavigateScreen() {
       {/* Modal / Card Info Navigasi Bagian Bawah */}
       <View style={[styles.bottomCardWrapper, { paddingBottom: Math.max(insets.bottom, 16) }]}>
         {hasArrivedState || (navStatus && navStatus.hasArrived) ? (
-          // Status Sudah Sampai (AC F06-3: <= 10m)
+          // Status Sudah Sampai (AC F06-3: <= 10m) — otomatis membuka halaman detail tenant
           <View style={styles.arrivalBox}>
             <View style={styles.arrivalIconCircle}>
               <Ionicons name="checkmark-done" size={28} color="#FFFFFF" />
@@ -344,16 +360,9 @@ export default function NavigateScreen() {
             <View style={styles.arrivalTextBox}>
               <Text style={styles.arrivalTitle}>Kamu sudah sampai!</Text>
               <Text style={styles.arrivalSubtitle}>
-                Kamu berada dalam jarak ≤10m dari {targetPoi.name}.
+                Kamu berada dalam jarak ≤10m dari {targetPoi.name}. Membuka halaman detail...
               </Text>
             </View>
-            <Pressable
-              style={styles.openPoiBtn}
-              onPress={() => router.replace(`/poi/${targetPoi.id}`)}
-              accessibilityRole="button"
-            >
-              <Text style={styles.openPoiBtnText}>Buka Detail</Text>
-            </Pressable>
           </View>
         ) : (
           // Status Sedang Dipandu Sesuai Figma #334:43229
@@ -395,6 +404,26 @@ export default function NavigateScreen() {
           </View>
         )}
       </View>
+      {/* Pop-up Informasi Detail Tenant saat marker tenant di peta diklik */}
+      <PoiDetailPopup
+        poi={popupPoi}
+        distanceM={popupPoiDistanceM}
+        rating={popupPoi ? poiRatings[popupPoi.id] : undefined}
+        visited={popupPoi ? visitedPoiIds.has(popupPoi.id) : false}
+        onClose={() => setPopupPoi(null)}
+        onViewDetail={(poi) => {
+          setPopupPoi(null);
+          router.push(`/poi/${poi.id}`);
+        }}
+        onNavigate={
+          popupPoi && popupPoi.id !== targetPoi.id
+            ? (poi) => {
+                setPopupPoi(null);
+                router.replace(`/navigate/${poi.id}`);
+              }
+            : undefined
+        }
+      />
     </View>
   );
 }
@@ -635,7 +664,6 @@ const styles = StyleSheet.create({
   },
   arrivalTextBox: {
     alignItems: 'center',
-    marginBottom: 16,
   },
   arrivalTitle: {
     fontFamily: fontFamily.bold,
@@ -648,18 +676,5 @@ const styles = StyleSheet.create({
     color: '#5A5A5A',
     textAlign: 'center',
     marginTop: 4,
-  },
-  openPoiBtn: {
-    backgroundColor: '#FF8316',
-    paddingVertical: 12,
-    paddingHorizontal: 32,
-    borderRadius: 24,
-    alignSelf: 'stretch',
-    alignItems: 'center',
-  },
-  openPoiBtnText: {
-    fontFamily: fontFamily.bold,
-    fontSize: 15,
-    color: '#FFFFFF',
   },
 });

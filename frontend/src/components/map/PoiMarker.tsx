@@ -1,5 +1,6 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
+import { useRef } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Marker } from '@maplibre/maplibre-react-native';
 import type { Poi } from '@/types/content';
@@ -15,7 +16,15 @@ export type PoiMarkerProps = {
 const VISITED = '#2E9E4F';
 
 export function PoiMarker({ poi, selected = false, visited = false, onPress }: PoiMarkerProps) {
-  const handlePress = () => {
+  const lastPressAtRef = useRef(0);
+
+  const handlePress = (e?: { stopPropagation?: () => void }) => {
+    e?.stopPropagation?.();
+
+    const now = Date.now();
+    if (now - lastPressAtRef.current < 250) return;
+    lastPressAtRef.current = now;
+
     if (onPress) {
       onPress(poi);
     } else {
@@ -24,36 +33,50 @@ export function PoiMarker({ poi, selected = false, visited = false, onPress }: P
   };
 
   return (
-    <Marker id={`poi-${poi.id}`} lngLat={[poi.longitude, poi.latitude]} anchor="center">
-      {/* Di Android isi Marker menelan sentuhan sebelum sampai ke peta, jadi onPress Marker tidak pernah terpanggil. */}
+    <Marker
+      id={`poi-${poi.id}`}
+      lngLat={[poi.longitude, poi.latitude]}
+      anchor="center"
+      onPress={handlePress}
+    >
+      {/* Wrapper 44x44 memberi area sentuh nyaman di dalam bounds native MarkerView, dan stopPropagation mencegah event bubble ke Map.onPress. */}
       <Pressable
         onPress={handlePress}
-        hitSlop={8}
         accessibilityRole="button"
         accessibilityLabel={`${poi.name}, ${poi.categoryLabel}${visited ? ', sudah dikunjungi' : ''}`}
-        style={[
-          styles.pin,
-          visited && styles.pinVisited,
-          selected && styles.pinSelected,
-          selected && visited && styles.pinSelectedVisited,
-        ]}
+        style={styles.touchTarget}
       >
-        <MaterialCommunityIcons
-          name="storefront"
-          size={selected ? 20 : 15}
-          color={selected ? '#FFFFFF' : visited ? VISITED : '#FF8316'}
-        />
-        {visited ? (
-          <View style={styles.visitedTick}>
-            <MaterialCommunityIcons name="check" size={9} color="#FFFFFF" />
-          </View>
-        ) : null}
+        <View
+          style={[
+            styles.pin,
+            visited && styles.pinVisited,
+            selected && styles.pinSelected,
+            selected && visited && styles.pinSelectedVisited,
+          ]}
+        >
+          <MaterialCommunityIcons
+            name="storefront"
+            size={selected ? 20 : 15}
+            color={selected ? '#FFFFFF' : visited ? VISITED : '#FF8316'}
+          />
+          {visited ? (
+            <View style={styles.visitedTick}>
+              <MaterialCommunityIcons name="check" size={9} color="#FFFFFF" />
+            </View>
+          ) : null}
+        </View>
       </Pressable>
     </Marker>
   );
 }
 
 const styles = StyleSheet.create({
+  touchTarget: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   pin: {
     width: 32,
     height: 32,

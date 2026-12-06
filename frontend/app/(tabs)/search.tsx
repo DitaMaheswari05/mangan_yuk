@@ -1,5 +1,5 @@
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import {
   FlatList,
@@ -52,21 +52,68 @@ const TASTE_OPTIONS: { id: TasteTag; label: string }[] = [
   { id: 'aromatik', label: 'Aromatik' },
 ];
 
+const FOOD_TYPE_OPTIONS: { id: FoodType; label: string }[] = [
+  { id: 'makanan', label: 'Makan Berat' },
+  { id: 'jajanan', label: 'Camilan' },
+  { id: 'minuman', label: 'Minuman' },
+];
+
+const TASTE_LABEL_MAP: Record<TasteTag, string> = {
+  manis: 'Manis',
+  pedas: 'Pedas',
+  gurih: 'Gurih',
+  segar: 'Segar',
+  aromatik: 'Aromatik',
+};
+
+const FOOD_TYPE_LABEL_MAP: Record<FoodType, string> = {
+  makanan: 'Makan Berat',
+  jajanan: 'Camilan',
+  minuman: 'Minuman',
+};
+
+function isSameSet<T extends string>(a: T[], b: T[]): boolean {
+  return a.length === b.length && a.every((item) => b.includes(item));
+}
+
 export default function SearchScreen() {
   const insets = useSafeAreaInsets();
+  const { openFilter } = useLocalSearchParams<{ openFilter?: string }>();
   const { position } = useUserLocation();
   const canSortByDistance = Boolean(position);
 
+  const preferences = useAppStore((s) => s.preferences);
+  const halalOnly = preferences.halalOnly;
+
   const [query, setQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('semua');
-  const [selectedTastes, setSelectedTastes] = useState<TasteTag[]>([]);
+  const [selectedTastes, setSelectedTastes] = useState<TasteTag[]>(() => [...preferences.tasteTags]);
+  const [selectedFoodTypes, setSelectedFoodTypes] = useState<FoodType[]>(() => [
+    ...preferences.foodTypes,
+  ]);
   const [selectedPriceBucket, setSelectedPriceBucket] = useState<PriceBucket | null>(null);
   const [openNowOnly, setOpenNowOnly] = useState(false);
   const [nearestFirst, setNearestFirst] = useState(false);
   const [filterModalVisible, setFilterModalVisible] = useState(false);
   const poiRatings = usePoiRatings();
 
-  const halalOnly = useAppStore((s) => s.preferences.halalOnly);
+  // Sinkronkan filter pencarian saat preferensi pengguna berubah (selesai onboarding / edit di Profil).
+  const prefSignature = `${preferences.updatedAt}|${preferences.tasteTags.join(',')}|${preferences.foodTypes.join(',')}`;
+  const [prevPrefSignature, setPrevPrefSignature] = useState(prefSignature);
+  if (prevPrefSignature !== prefSignature) {
+    setPrevPrefSignature(prefSignature);
+    setSelectedTastes([...preferences.tasteTags]);
+    setSelectedFoodTypes([...preferences.foodTypes]);
+  }
+
+  const [prevOpenFilter, setPrevOpenFilter] = useState<string | undefined>(undefined);
+  if (openFilter !== prevOpenFilter) {
+    setPrevOpenFilter(openFilter);
+    if (openFilter === '1') {
+      setFilterModalVisible(true);
+    }
+  }
+
   const pois = useMemo(() => filterByHalalPreference(getPois(), halalOnly), [halalOnly]);
   // Chip "Non-Halal" tidak relevan saat preferensi hanya halal aktif.
   const categoryChips = useMemo(
@@ -75,17 +122,48 @@ export default function SearchScreen() {
   );
   const activeCategory = halalOnly && selectedCategory === 'non-halal' ? 'semua' : selectedCategory;
 
+  const hasSavedTasteOrFoodPrefs =
+    preferences.tasteTags.length > 0 || preferences.foodTypes.length > 0;
+  const isUsingPreferences =
+    hasSavedTasteOrFoodPrefs &&
+    isSameSet(selectedTastes, preferences.tasteTags) &&
+    isSameSet(selectedFoodTypes, preferences.foodTypes);
+
+  const preferenceSummary = useMemo(() => {
+    const parts: string[] = [];
+    if (preferences.tasteTags.length > 0) {
+      parts.push(preferences.tasteTags.map((t) => TASTE_LABEL_MAP[t]).join(', '));
+    }
+    if (preferences.foodTypes.length > 0) {
+      parts.push(preferences.foodTypes.map((ft) => FOOD_TYPE_LABEL_MAP[ft]).join(', '));
+    }
+    if (halalOnly) {
+      parts.push('Halal');
+    }
+    return parts.join(' · ');
+  }, [preferences.tasteTags, preferences.foodTypes, halalOnly]);
+
   // Eksekusi mesin pencari toleran typo (Fuse.js) & filter
   const searchResponse = useMemo(() => {
     return searchPois(pois, {
       query,
       tastes: selectedTastes.length > 0 ? selectedTastes : undefined,
+      types: selectedFoodTypes.length > 0 ? selectedFoodTypes : undefined,
       priceBucket: selectedPriceBucket ?? undefined,
       openNow: openNowOnly || undefined,
       userCoordinate: position?.coordinate,
       sortBy: nearestFirst || !query.trim() ? 'distance' : 'relevance',
     });
-  }, [pois, query, selectedTastes, selectedPriceBucket, openNowOnly, nearestFirst, position]);
+  }, [
+    pois,
+    query,
+    selectedTastes,
+    selectedFoodTypes,
+    selectedPriceBucket,
+    openNowOnly,
+    nearestFirst,
+    position,
+  ]);
 
   // Filter kategori horizontal chip
   const filteredResults = useMemo(() => {
@@ -173,19 +251,53 @@ export default function SearchScreen() {
   const activeFilterCount =
     (activeCategory !== 'semua' ? 1 : 0) +
     selectedTastes.length +
+    selectedFoodTypes.length +
     (selectedPriceBucket ? 1 : 0) +
     (openNowOnly ? 1 : 0) +
     (nearestFirst ? 1 : 0);
 
   const toggleTaste = (taste: TasteTag) => {
     setSelectedTastes((prev) =>
-      prev.includes(taste) ? prev.filter((t) => t !== taste) : [...prev, taste]
+      prev.includes(taste) ? prev.filter((t) => t !== taste) : [...prev, taste],
     );
+  };
+
+  const toggleFoodType = (foodType: FoodType) => {
+    setSelectedFoodTypes((prev) =>
+      prev.includes(foodType) ? prev.filter((ft) => ft !== foodType) : [...prev, foodType],
+    );
+  };
+
+  const handleSelectCategory = (catId: string) => {
+    setSelectedCategory(catId);
+    if (selectedFoodTypes.length === 0) return;
+    if (catId === 'minuman' && !selectedFoodTypes.includes('minuman')) {
+      setSelectedFoodTypes([]);
+    } else if (catId === 'jajanan' && !selectedFoodTypes.includes('jajanan')) {
+      setSelectedFoodTypes([]);
+    } else if (
+      ['mie', 'nasi', 'chinese', 'soto', 'sate'].includes(catId) &&
+      !selectedFoodTypes.includes('makanan')
+    ) {
+      setSelectedFoodTypes([]);
+    }
+  };
+
+  const applySavedPreferences = () => {
+    setSelectedCategory('semua');
+    setSelectedTastes([...preferences.tasteTags]);
+    setSelectedFoodTypes([...preferences.foodTypes]);
+  };
+
+  const clearPreferenceFilters = () => {
+    setSelectedTastes([]);
+    setSelectedFoodTypes([]);
   };
 
   const resetFilters = () => {
     setSelectedCategory('semua');
     setSelectedTastes([]);
+    setSelectedFoodTypes([]);
     setSelectedPriceBucket(null);
     setOpenNowOnly(false);
     setNearestFirst(false);
@@ -302,7 +414,7 @@ export default function SearchScreen() {
                   styles.categoryChip,
                   active ? styles.categoryChipActive : styles.categoryChipInactive,
                 ]}
-                onPress={() => setSelectedCategory(cat.id)}
+                onPress={() => handleSelectCategory(cat.id)}
                 accessibilityRole="button"
                 accessibilityLabel={`Kategori ${cat.label}`}
               >
@@ -360,6 +472,49 @@ export default function SearchScreen() {
             {activeFilterCount > 0 ? <View style={styles.filterDot} /> : null}
           </Pressable>
         </View>
+
+        {/* Bar Preferensi Pengguna yang terhubung dengan pencarian */}
+        {preferenceSummary ? (
+          <View style={styles.preferenceBar}>
+            <View style={styles.preferenceInfoRow}>
+              <Ionicons name="sparkles" size={14} color="#FF8316" />
+              <Text style={styles.preferenceBarText} numberOfLines={1}>
+                {isUsingPreferences || (!hasSavedTasteOrFoodPrefs && halalOnly)
+                  ? `Preferensimu: ${preferenceSummary}`
+                  : `Preferensi tersimpan: ${preferenceSummary}`}
+              </Text>
+            </View>
+            {hasSavedTasteOrFoodPrefs ? (
+              <Pressable
+                onPress={isUsingPreferences ? clearPreferenceFilters : applySavedPreferences}
+                hitSlop={6}
+                style={[
+                  styles.preferenceActionPill,
+                  isUsingPreferences
+                    ? styles.preferenceActionPillMuted
+                    : styles.preferenceActionPillPrimary,
+                ]}
+                accessibilityRole="button"
+                accessibilityLabel={
+                  isUsingPreferences
+                    ? 'Lihat semua tenant tanpa filter preferensi'
+                    : 'Terapkan preferensi kulinermu'
+                }
+              >
+                <Text
+                  style={[
+                    styles.preferenceActionText,
+                    isUsingPreferences
+                      ? styles.preferenceActionTextMuted
+                      : styles.preferenceActionTextPrimary,
+                  ]}
+                >
+                  {isUsingPreferences ? 'Lihat Semua' : 'Terapkan'}
+                </Text>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null}
       </View>
 
       {/* Info Bar: Hasil Pencarian */}
@@ -465,6 +620,27 @@ export default function SearchScreen() {
                         style={[styles.modalOptionSub, active && styles.modalOptionSubActive]}
                       >
                         {item.sub}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+
+              {/* Seksi Jenis Makanan (Multi-Select) */}
+              <Text style={styles.filterSectionTitle}>Jenis Makanan</Text>
+              <View style={styles.tasteChipsGrid}>
+                {FOOD_TYPE_OPTIONS.map((item) => {
+                  const active = selectedFoodTypes.includes(item.id);
+                  return (
+                    <Pressable
+                      key={item.id}
+                      style={[styles.tasteChip, active && styles.tasteChipActive]}
+                      onPress={() => toggleFoodType(item.id)}
+                    >
+                      <Text
+                        style={[styles.tasteChipText, active && styles.tasteChipTextActive]}
+                      >
+                        {item.label}
                       </Text>
                     </Pressable>
                   );
@@ -616,6 +792,57 @@ const styles = StyleSheet.create({
     backgroundColor: '#FF8316',
     borderWidth: 1.5,
     borderColor: '#FFFFFF',
+  },
+  preferenceBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    backgroundColor: '#FFF7F0',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#FFE0C2',
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+  },
+  preferenceInfoRow: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  preferenceBarText: {
+    flex: 1,
+    fontFamily: fontFamily.medium,
+    fontSize: 12,
+    lineHeight: 16,
+    color: '#5A4136',
+  },
+  preferenceActionPill: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 100,
+    flexShrink: 0,
+  },
+  preferenceActionPillPrimary: {
+    backgroundColor: '#FF8316',
+  },
+  preferenceActionPillMuted: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#FFC999',
+  },
+  preferenceActionText: {
+    fontFamily: fontFamily.medium,
+    fontSize: 11,
+    lineHeight: 15,
+    includeFontPadding: false,
+  },
+  preferenceActionTextPrimary: {
+    color: '#FFFFFF',
+  },
+  preferenceActionTextMuted: {
+    color: '#FF8316',
   },
   statusBar: {
     flexDirection: 'row',

@@ -30,7 +30,8 @@ export type SearchFilters = {
   priceBucket?: PriceBucket; // 'under15k' | '15to30k' | 'over30k'
   taste?: TasteTag; // 'pedas' | 'manis' | 'gurih' | 'segar' | 'aromatik' (kompatibilitas backward)
   tastes?: TasteTag[]; // Mendukung multi-select profil rasa
-  type?: FoodType; // 'makanan' | 'minuman' | 'jajanan'
+  type?: FoodType; // 'makanan' | 'minuman' | 'jajanan' (kompatibilitas backward)
+  types?: FoodType[]; // Mendukung multi-select jenis makanan
   openNow?: boolean;
   referenceDate?: Date; // Untuk pengujian / simulasi waktu
   userCoordinate?: LatLng;
@@ -58,7 +59,7 @@ export function applyFilters(
   pois: Poi[],
   filters: Omit<SearchFilters, 'query' | 'userCoordinate' | 'sortBy'>,
 ): Poi[] {
-  const { priceBucket, taste, tastes, type, openNow, referenceDate } = filters;
+  const { priceBucket, taste, tastes, type, types, openNow, referenceDate } = filters;
   const now = referenceDate ?? new Date();
 
   return pois.filter((poi) => {
@@ -78,8 +79,9 @@ export function applyFilters(
       }
     }
 
-    // 3. Filter Jenis (makanan / minuman / jajanan)
-    if (type && poi.type !== type) {
+    // 3. Filter Jenis (makanan / minuman / jajanan) - mendukung single dan multi-select
+    const activeTypes: FoodType[] = types && types.length > 0 ? types : type ? [type] : [];
+    if (activeTypes.length > 0 && !activeTypes.includes(poi.type)) {
       return false;
     }
 

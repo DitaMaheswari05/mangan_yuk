@@ -184,6 +184,17 @@ describe('F05 Pencarian Toleran Typo (Fuse.js) & Filter Multi-Parameter (SB-3.3)
       expect(ids).toContain('P05'); // Baso Pandu (pedas)
     });
 
+    it('filter multi-select jenis makanan (types) dan kombinasi preferensi rasa + jenis', () => {
+      const onlyJajanan = applyFilters(TEST_POIS, { types: ['jajanan'] });
+      expect(onlyJajanan.map((p) => p.id)).toEqual(['P01', 'P05']);
+
+      const prefCombo = applyFilters(TEST_POIS, {
+        tastes: ['pedas'],
+        types: ['makanan'],
+      });
+      expect(prefCombo.map((p) => p.id)).toEqual(['P02']);
+    });
+
     it('kombinasi filter: harga under15k DAN rasa gurih menghasilkan daftar yang sesuai deterministik', () => {
       const filtered = applyFilters(TEST_POIS, { priceBucket: 'under15k', taste: 'gurih' });
       const ids = filtered.map((p) => p.id);

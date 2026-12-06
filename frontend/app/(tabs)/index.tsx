@@ -17,6 +17,7 @@ import Svg, { Path } from 'react-native-svg';
 import type { CameraRef } from '@maplibre/maplibre-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { OsmMap } from '@/components/map/OsmMap';
+import { PoiDetailPopup } from '@/components/map/PoiDetailPopup';
 import { NarrationPlayer } from '@/components/poi/NarrationPlayer';
 import { INITIAL_CAMERA, RECENTER_ZOOM } from '@/constants/map';
 import { colors, fontFamily, typography } from '@/constants/theme';
@@ -64,10 +65,14 @@ export default function HomeScreen() {
 
   // Dataset POI (PB04 repository)
   const [allPois, setPois] = useState<Poi[]>(() => getPois());
-  const halalOnly = useAppStore((s) => s.preferences.halalOnly);
+  const preferences = useAppStore((s) => s.preferences);
+  const halalOnly = preferences.halalOnly;
+  const hasActivePreferences =
+    preferences.tasteTags.length > 0 || preferences.foodTypes.length > 0 || halalOnly;
   // Marker, carousel, dan Mode Jelajah mengikuti preferensi halal.
   const pois = useMemo(() => filterByHalalPreference(allPois, halalOnly), [allPois, halalOnly]);
   const [selectedPoi, setSelectedPoi] = useState<Poi | null>(null);
+  const [popupPoi, setPopupPoi] = useState<Poi | null>(null);
   const visitedPoiIds = useVisitedPoiIds();
   const poiRatings = usePoiRatings();
 
@@ -158,6 +163,7 @@ export default function HomeScreen() {
     setExploreMode(true);
     setPersistentNotifActive(true);
     setSelectedPoi(null);
+    setPopupPoi(null);
 
     handleRecenterMap();
 
@@ -180,6 +186,7 @@ export default function HomeScreen() {
     setExploreMode(false);
     setPersistentNotifActive(false);
     setSelectedPoi(null);
+    setPopupPoi(null);
 
     await ExploreModeController.stop();
   }, []);
@@ -198,6 +205,16 @@ export default function HomeScreen() {
       }),
     );
   }, [selectedPoi, position]);
+
+  const popupPoiDistanceM = useMemo(() => {
+    if (!popupPoi || !position) return null;
+    return Math.round(
+      haversineM(position.coordinate, {
+        latitude: popupPoi.latitude,
+        longitude: popupPoi.longitude,
+      }),
+    );
+  }, [popupPoi, position]);
 
   // Teks status area & lokasi di header atas (mengikuti Figma pb3 #174:80571)
   const renderLocationHeaderContent = () => {
@@ -304,14 +321,15 @@ export default function HomeScreen() {
         mapRef={mapRef}
         pois={pois}
         userPosition={permission === 'granted' ? position : null}
-        selectedPoiId={selectedPoi?.id ?? null}
+        selectedPoiId={popupPoi?.id ?? selectedPoi?.id ?? null}
         visitedPoiIds={visitedPoiIds}
         exploreMode={exploreMode}
         onSelectPoi={(poi) => {
-          setSelectedPoi(poi);
+          setPopupPoi(poi);
         }}
         onMapPress={() => {
           setSelectedPoi(null);
+          setPopupPoi(null);
         }}
       />
 
@@ -344,12 +362,20 @@ export default function HomeScreen() {
                 <Text style={styles.searchPlaceholder}>Cari tenant atau menu</Text>
               </Pressable>
               <Pressable
-                onPress={() => router.push('/(tabs)/search')}
+                onPress={() =>
+                  router.push({ pathname: '/(tabs)/search', params: { openFilter: '1' } })
+                }
                 hitSlop={8}
+                style={styles.searchFilterBtn}
                 accessibilityRole="button"
                 accessibilityLabel="Filter tenant"
               >
-                <Ionicons name="options-outline" size={21} color="#1E1E1E" />
+                <Ionicons
+                  name="options-outline"
+                  size={21}
+                  color={hasActivePreferences ? '#FF8316' : '#1E1E1E'}
+                />
+                {hasActivePreferences ? <View style={styles.searchFilterDot} /> : null}
               </Pressable>
             </View>
           ) : null}
@@ -664,51 +690,6 @@ export default function HomeScreen() {
           </Animated.ScrollView>
         ) : null}
 
-        {/* 1C. Kartu Preview POI ketika Mode Jelajah OFF tapi salah satu marker POI diklik */}
-        {!exploreMode && selectedPoi ? (
-          <View style={styles.poiPreviewCard}>
-            <View style={styles.poiPreviewHeader}>
-              <View style={styles.poiPreviewIconWrap}>
-                <MaterialCommunityIcons name="storefront" size={24} color="#FF8316" />
-              </View>
-              <View style={styles.poiPreviewTitleCol}>
-                <Text style={styles.poiPreviewTitle} numberOfLines={1}>
-                  {selectedPoi.name}
-                </Text>
-                <Text style={styles.poiPreviewCategory} numberOfLines={1}>
-                  Kategori: {selectedPoi.categoryLabel}
-                </Text>
-              </View>
-              {selectedPoiDistanceM !== null ? (
-                <Text style={styles.poiPreviewDistance}>~{selectedPoiDistanceM}m</Text>
-              ) : null}
-              <Pressable
-                onPress={() => setSelectedPoi(null)}
-                hitSlop={8}
-                style={styles.poiPreviewClose}
-              >
-                <Ionicons name="close" size={18} color="#707070" />
-              </Pressable>
-            </View>
-
-            <View style={styles.poiPreviewActions}>
-              <Pressable
-                style={styles.poiSecondaryButton}
-                onPress={() => router.push(`/poi/${selectedPoi.id}`)}
-              >
-                <Text style={styles.poiSecondaryButtonText}>Lihat Detail</Text>
-              </Pressable>
-              <Pressable
-                style={styles.poiPrimaryButton}
-                onPress={() => router.push(`/navigate/${selectedPoi.id}`)}
-              >
-                <Text style={styles.poiPrimaryButtonText}>Navigasi</Text>
-                <Ionicons name="navigate-outline" size={16} color="#FFFFFF" />
-              </Pressable>
-            </View>
-          </View>
-        ) : null}
-
         {/* 2. Banner Mode Tanpa Lokasi jika permission !== 'granted' */}
         {!selectedPoi && permission !== 'granted' ? (
           <View style={styles.noLocationBanner}>
@@ -764,6 +745,23 @@ export default function HomeScreen() {
           </Pressable>
         ) : null}
       </View>
+
+      {/* Pop-up Informasi Detail Tenant saat marker tenant di peta diklik */}
+      <PoiDetailPopup
+        poi={popupPoi}
+        distanceM={popupPoiDistanceM}
+        rating={popupPoi ? poiRatings[popupPoi.id] : undefined}
+        visited={popupPoi ? visitedPoiIds.has(popupPoi.id) : false}
+        onClose={() => setPopupPoi(null)}
+        onViewDetail={(poi) => {
+          setPopupPoi(null);
+          router.push(`/poi/${poi.id}`);
+        }}
+        onNavigate={(poi) => {
+          setPopupPoi(null);
+          router.push(`/navigate/${poi.id}`);
+        }}
+      />
 
       {/* Modal Sambutan Saat Tiba di Area SSF (Figma Frame "Explore/Arrived" #174:43344) */}
       <Modal
@@ -938,6 +936,22 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
     color: '#666666',
+  },
+  searchFilterBtn: {
+    position: 'relative',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  searchFilterDot: {
+    position: 'absolute',
+    top: -1,
+    right: -2,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#FF8316',
+    borderWidth: 1.5,
+    borderColor: '#F5F5F5',
   },
   persistentNotifBanner: {
     position: 'absolute',
@@ -1385,56 +1399,6 @@ const styles = StyleSheet.create({
     fontFamily: fontFamily.semibold,
     fontSize: 14,
     color: '#FF8316',
-  },
-  poiPreviewCard: {
-    width: '100%',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 24,
-    padding: 16,
-    gap: 14,
-    elevation: 6,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.16,
-    shadowRadius: 6,
-  },
-  poiPreviewHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  poiPreviewIconWrap: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: '#FFF4EA',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  poiPreviewTitleCol: {
-    flex: 1,
-    gap: 2,
-  },
-  poiPreviewTitle: {
-    fontFamily: fontFamily.semibold,
-    fontSize: 16,
-    lineHeight: 22,
-    color: '#1E1E1E',
-  },
-  poiPreviewCategory: {
-    fontFamily: fontFamily.regular,
-    fontSize: 12,
-    lineHeight: 16,
-    color: '#707070',
-  },
-  poiPreviewDistance: {
-    fontFamily: fontFamily.medium,
-    fontSize: 12,
-    lineHeight: 16,
-    color: '#FF8316',
-  },
-  poiPreviewClose: {
-    padding: 4,
   },
   poiPreviewActions: {
     flexDirection: 'row',

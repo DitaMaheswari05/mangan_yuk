@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import React from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, fontFamily } from '@/constants/theme';
+import { fontFamily } from '@/constants/theme';
 import { getPoiById } from '@/features/poi';
 import { useExitRecommendation } from '@/features/recommendation/exit';
 
@@ -32,8 +32,14 @@ export function RecommendationSheet() {
               Setelah {recommendation.fromPoiName}, coba salah satu tenant ini.
             </Text>
           </View>
-          <Pressable onPress={dismiss} hitSlop={8} accessibilityRole="button" accessibilityLabel="Tutup">
-            <Ionicons name="close" size={22} color={colors.onSurfaceVariant} />
+          <Pressable
+            onPress={dismiss}
+            hitSlop={8}
+            style={styles.closeBtn}
+            accessibilityRole="button"
+            accessibilityLabel="Tutup"
+          >
+            <Ionicons name="close" size={22} color="#707070" />
           </Pressable>
         </View>
 
@@ -78,102 +84,132 @@ export function RecommendationSheet() {
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.35)',
+    backgroundColor: 'rgba(0, 0, 0, 0.38)',
   },
   sheet: {
-    backgroundColor: colors.surfaceContainerLowest,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    paddingHorizontal: 16,
-    paddingTop: 8,
-    gap: 12,
+    backgroundColor: '#FFFFFF',
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    paddingHorizontal: 20,
+    paddingTop: 10,
+    gap: 10,
   },
   handle: {
     alignSelf: 'center',
-    width: 40,
+    width: 48,
     height: 4,
     borderRadius: 2,
-    backgroundColor: colors.surfaceDim,
+    backgroundColor: '#FFC999',
     marginBottom: 4,
   },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
+    justifyContent: 'space-between',
     gap: 12,
+    marginBottom: 4,
   },
   headerText: {
     flex: 1,
-    gap: 2,
+    gap: 3,
+  },
+  closeBtn: {
+    padding: 2,
   },
   title: {
     fontFamily: fontFamily.bold,
     fontSize: 18,
-    color: colors.onSurface,
+    lineHeight: 24,
+    color: '#1E1E1E',
+    includeFontPadding: false,
   },
   subtitle: {
     fontFamily: fontFamily.regular,
     fontSize: 13,
-    color: colors.onSurfaceVariant,
+    lineHeight: 18,
+    color: '#707070',
+    includeFontPadding: false,
   },
   card: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    padding: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
     borderRadius: 16,
-    backgroundColor: colors.surfaceContainerLow,
+    backgroundColor: '#FFFBF7',
+    borderWidth: 1,
+    borderColor: '#FFE4CC',
   },
   rank: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.primaryFixed,
+    backgroundColor: '#FFF0DC',
   },
   rankText: {
     fontFamily: fontFamily.bold,
     fontSize: 14,
-    color: colors.onPrimaryFixedVariant,
+    lineHeight: 18,
+    color: '#FF8316',
+    textAlign: 'center',
+    textAlignVertical: 'center',
+    includeFontPadding: false,
   },
   cardBody: {
     flex: 1,
-    gap: 2,
+    gap: 3,
   },
   poiName: {
     fontFamily: fontFamily.semibold,
     fontSize: 15,
-    color: colors.onSurface,
+    lineHeight: 20,
+    color: '#1E1E1E',
+    includeFontPadding: false,
   },
   category: {
     fontFamily: fontFamily.regular,
     fontSize: 12,
-    color: colors.onSurfaceVariant,
+    lineHeight: 16,
+    color: '#707070',
+    includeFontPadding: false,
   },
   reason: {
     fontFamily: fontFamily.medium,
     fontSize: 12,
-    color: colors.primary,
+    lineHeight: 16,
+    color: '#FF8316',
+    includeFontPadding: false,
   },
   goButton: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
     borderRadius: 999,
-    backgroundColor: colors.primary,
+    backgroundColor: '#FF8316',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   goButtonText: {
     fontFamily: fontFamily.semibold,
     fontSize: 12,
-    color: colors.onPrimary,
+    lineHeight: 16,
+    color: '#FFFFFF',
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   laterButton: {
     alignSelf: 'center',
     paddingVertical: 8,
-    paddingHorizontal: 16,
+    paddingHorizontal: 20,
+    marginTop: 2,
   },
   laterText: {
     fontFamily: fontFamily.medium,
     fontSize: 14,
-    color: colors.onSurfaceVariant,
+    lineHeight: 20,
+    color: '#707070',
+    includeFontPadding: false,
   },
 });
