@@ -27,6 +27,7 @@ import {
   useWalkingRoute,
 } from '@/features/navigation';
 import { NavigationSession } from '@/features/navigation/session';
+import areaJson from '@/data/area.json';
 import { getPoiById } from '@/features/poi';
 import { usePoiRatings } from '@/features/passport';
 import { sanitizePoiId } from '@/lib/validation';
@@ -40,8 +41,14 @@ export default function NavigateScreen() {
   const insets = useSafeAreaInsets();
   const mapRef = useRef<CameraRef | null>(null);
 
+  const area = areaJson;
   const cleanPoiId = useMemo(() => sanitizePoiId(poiId), [poiId]);
-  const targetPoi = useMemo(() => (cleanPoiId ? getPoiById(cleanPoiId) : undefined), [cleanPoiId]);
+  const isAreaTarget = cleanPoiId === area.id;
+  const targetPoi = useMemo(
+    () => (cleanPoiId && !isAreaTarget ? getPoiById(cleanPoiId) : undefined),
+    [cleanPoiId, isAreaTarget],
+  );
+  const targetName = targetPoi?.name ?? (isAreaTarget ? area.name : '');
   const visitedPoiIds = useVisitedPoiIds();
   const poiRatings = usePoiRatings();
   const [popupPoi, setPopupPoi] = useState<Poi | null>(null);
@@ -64,9 +71,14 @@ export default function NavigateScreen() {
 
   const targetCoord = useMemo<LatLng | null>(
     () =>
-      targetPoi ? { latitude: targetPoi.latitude, longitude: targetPoi.longitude } : null,
-    [targetPoi],
+      targetPoi
+        ? { latitude: targetPoi.latitude, longitude: targetPoi.longitude }
+        : isAreaTarget
+          ? area.center
+          : null,
+    [targetPoi, isAreaTarget, area.center],
   );
+  const arrivalThresholdM = isAreaTarget ? area.entryRadiusM : 10;
 
   useEffect(() => {
     if (!targetPoi) return;
@@ -125,7 +137,7 @@ export default function NavigateScreen() {
   // Hitung status navigasi (jarak, bearing, deviasi)
   const navStatus = useMemo(() => {
     if (!position || !targetCoord) return null;
-    const opts = { arrivalThresholdM: 10, targetToleranceDeg: 30 };
+    const opts = { arrivalThresholdM, targetToleranceDeg: 30 };
     if (walkingRoute) {
       return computeRouteNavigationStatus(
         position.coordinate,
@@ -136,7 +148,7 @@ export default function NavigateScreen() {
       );
     }
     return computeNavigationStatus(position.coordinate, headingDeg, targetCoord, opts);
-  }, [position, targetCoord, headingDeg, walkingRoute, routePoints]);
+  }, [position, targetCoord, headingDeg, walkingRoute, routePoints, arrivalThresholdM]);
 
   // Format estimasi waktu sesuai Figma (misal "1j 30mnt" atau "10 mnt")
   const etaFormatted = useMemo(() => {
@@ -179,16 +191,24 @@ export default function NavigateScreen() {
     }
   }, [navStatus?.deviationDeg, rotateAnim]);
 
-  // Pemicu Audio Cue: setiap pengurangan 20m & audio saat tiba di tujuan (<=10m)
+  // Pemicu Audio Cue: setiap pengurangan 20m & audio saat tiba di tujuan
   useEffect(() => {
-    if (!navStatus || !targetPoi) return;
+    if (!navStatus || (!targetPoi && !isAreaTarget)) return;
 
     const currentDist = navStatus.distanceM;
 
-    // 1. Cek kedatangan (AC F06-3: <= 10m)
+    // 1. Cek kedatangan (<= arrivalThresholdM)
     if (navStatus.hasArrived && !hasSpokenArrivalRef.current) {
       hasSpokenArrivalRef.current = true;
       setHasArrivedState(true);
+      if (isAreaTarget) {
+        void AudioQueue.interruptWith((opts) =>
+          TtsService.speakText(`Kamu sudah sampai di ${area.name}.`, opts),
+        );
+        router.replace('/(tabs)');
+        return;
+      }
+      if (!targetPoi) return;
       NavigationSession.markArrived(targetPoi.id);
       void announceArrival(targetPoi);
       // Catat kunjungan dan selesaikan step di trail session jika sedang aktif
@@ -217,18 +237,18 @@ export default function NavigateScreen() {
     }
 
     prevDistanceRef.current = currentDist;
-  }, [navStatus, targetPoi]);
+  }, [navStatus, targetPoi, isAreaTarget, area.name]);
 
   // Center kamera ke posisi user dan target
   const handleRecenter = useCallback(() => {
-    if (position && targetPoi) {
+    if (position && targetCoord) {
       mapRef.current?.easeTo({
         center: [position.coordinate.longitude, position.coordinate.latitude],
         zoom: 18,
         duration: 800,
       });
     }
-  }, [position, targetPoi]);
+  }, [position, targetCoord]);
 
   const popupPoiDistanceM = useMemo(() => {
     if (!popupPoi || !position) return null;
@@ -240,7 +260,7 @@ export default function NavigateScreen() {
     );
   }, [popupPoi, position]);
 
-  if (!targetPoi) {
+  if (!targetPoi && !isAreaTarget) {
     return (
       <View style={[styles.centerContainer, { paddingTop: insets.top }]}>
         <Text style={styles.errorText}>Tenant tujuan tidak ditemukan</Text>
@@ -262,7 +282,7 @@ export default function NavigateScreen() {
       <OsmMap
         mapRef={mapRef}
         userPosition={position}
-        selectedPoiId={popupPoi?.id ?? targetPoi.id}
+        selectedPoiId={popupPoi?.id ?? targetPoi?.id}
         visitedPoiIds={visitedPoiIds}
         routePoints={routePoints}
         onSelectPoi={(poi) => setPopupPoi(poi)}
@@ -273,13 +293,16 @@ export default function NavigateScreen() {
       <View style={[styles.topHeaderCard, { top: insets.top + 12 }]}>
         <Pressable
           style={styles.headerInfoCol}
-          onPress={() => router.push(`/poi/${targetPoi.id}`)}
+          disabled={!targetPoi}
+          onPress={() => {
+            if (targetPoi) router.push(`/poi/${targetPoi.id}`);
+          }}
           accessibilityRole="button"
-          accessibilityLabel={`Buka detail ${targetPoi.name}`}
+          accessibilityLabel={targetPoi ? `Buka detail ${targetName}` : `Navigasi menuju ${targetName}`}
         >
           <Text style={styles.navSubLabel}>Navigasi menuju</Text>
           <Text style={styles.navPoiName} numberOfLines={1}>
-            {targetPoi.name}
+            {targetName}
           </Text>
         </Pressable>
 
@@ -360,7 +383,9 @@ export default function NavigateScreen() {
             <View style={styles.arrivalTextBox}>
               <Text style={styles.arrivalTitle}>Kamu sudah sampai!</Text>
               <Text style={styles.arrivalSubtitle}>
-                Kamu berada dalam jarak ≤10m dari {targetPoi.name}. Membuka halaman detail...
+                {isAreaTarget
+                  ? `Kamu telah memasuki kawasan ${targetName}. Kembali ke peta eksplorasi...`
+                  : `Kamu berada dalam jarak ≤10m dari ${targetName}. Membuka halaman detail...`}
               </Text>
             </View>
           </View>
@@ -416,7 +441,7 @@ export default function NavigateScreen() {
           router.push(`/poi/${poi.id}`);
         }}
         onNavigate={
-          popupPoi && popupPoi.id !== targetPoi.id
+          popupPoi && popupPoi.id !== targetPoi?.id
             ? (poi) => {
                 setPopupPoi(null);
                 router.replace(`/navigate/${poi.id}`);

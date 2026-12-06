@@ -171,7 +171,7 @@ export default function HomeScreen() {
   }, []);
 
   const handleFocusSsfArea = useCallback(() => {
-    mapRef.current?.easeTo({ ...INITIAL_CAMERA, duration: 500 });
+    router.push(`/navigate/${areaJson.id}`);
   }, []);
 
   const handleEnableLocation = async () => {
