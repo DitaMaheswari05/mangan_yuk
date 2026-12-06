@@ -188,6 +188,19 @@ Realisasi antarmuka produk final dari perancangan layar pada Bab 3 ditampilkan p
   \item \textbf{Mode Search, Navigate, dan Trail:} Gunakan tab Pencarian untuk mencari tenant/menu beserta filter harga atau rasa, tekan \textbf{Jadikan Tujuan} untuk mengikuti rute OSRM dan panah kompas, atau gunakan \textbf{Rencanakan Trail} untuk menyusun rute kuliner otomatis sesuai durasi dan \textit{budget}.
 \end{enumerate}
 
+\subsection{Panduan Konfigurasi Environment dan Build APK (EAS)}
+Untuk membangun berkas rilis Android (\texttt{.apk}) melalui Expo Application Services (EAS) lewat dasbor web, langkah konfigurasinya adalah sebagai berikut:
+\begin{enumerate}
+  \item Buka \url{https://expo.dev}, lalu masuk ke proyek \textbf{mangan-yuk} (akun pemilik \texttt{mangan-\hspace{0pt}yuk-\hspace{0pt}prod}).
+  \item Pilih menu \textbf{Environment variables}, kemudian klik \textbf{Add variable}.
+  \item Isi nama dan nilai variabel yang dibutuhkan, centang \textit{environment} \textbf{production}, dan pilih \textit{visibility} \textbf{Plain text}.
+  \item Simpan perubahan, lalu ulangi langkah yang sama untuk setiap variabel lain yang diperlukan.
+  \item Verifikasi seluruh variabel \textit{environment} produksi melalui terminal dengan menjalankan perintah \texttt{eas env:list --environment production}.
+  \item Setelah seluruh variabel terkonfirmasi tersedia, jalankan perintah build APK produksi: \texttt{eas build -p android --profile production-apk}.
+\end{enumerate}
+
+\noindent\textit{Catatan visibilitas:} Variabel berawalan \texttt{EXPO\_PUBLIC\_*} tidak disarankan menggunakan mode \textbf{Secret}, karena nilainya tetap ikut terbundel ke dalam APK dan dapat memunculkan peringatan saat build. Gunakan mode \textbf{Plain text}, atau pilih \textbf{Sensitive} apabila nilainya tidak ingin ditampilkan pada log build.
+
 \section{Riwayat Perubahan (Change Log)}
 
 Seluruh perubahan kebutuhan dan parameter teknis setelah penetapan baseline Minggu ke-9 hingga Minggu ke-14 dicatat pada Tabel~\ref{tab:change-log}.

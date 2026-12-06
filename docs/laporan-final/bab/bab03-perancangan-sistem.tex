@@ -94,15 +94,45 @@ UI12--14 & Trail Planner, Itinerary \& Summary & Form durasi/budget/rasa, daftar
 UI15--17 & Paspor Kuliner, Profil \& Form Ulasan & Trail tematik, stempel digital, \textit{badge}, riwayat ulasan, pengaturan preferensi, serta modal tambah ulasan & F09, F10, F11, F12 \\ \hline
 \end{longtable}
 
+Rancangan \textit{low-fidelity wireframe} untuk alur eksplorasi utama ditampilkan pada Gambar~\ref{fig:wireframe}, sedangkan rancangan layar perencana rute, \textit{itinerary}, serta profil dan paspor kuliner ditampilkan pada Gambar~\ref{fig:wireframe-lanjutan}.
+
 \begin{figure}[H]
 \centering
-\fbox{\parbox{0.92\textwidth}{\centering\vspace{1.2cm}
-\textbf{[Sisipkan Gambar Low-Fidelity Wireframe Utama di Sini]}\\[6pt]
-\small Memperlihatkan transisi layar saat pengguna di luar area POI, mendekati POI, menerima notifikasi pemicu, membuka detail informasi, serta menggunakan navigasi.\\[4pt]
-\textit{(Tautan desain Figma / ekspor wireframe tim)}
-\vspace{1.2cm}}}
+\setlength{\fboxsep}{1.5pt}%
+\setlength{\fboxrule}{0.4pt}%
+\begin{tabular}{@{}ccc@{}}
+  \fcolorbox{black!20}{white}{\includegraphics[width=0.28\textwidth,height=0.31\textheight,keepaspectratio]{lofi/lofi-1-explore.png}} &
+  \fcolorbox{black!20}{white}{\includegraphics[width=0.28\textwidth,height=0.31\textheight,keepaspectratio]{lofi/lofi-3-location-trigger.png}} &
+  \fcolorbox{black!20}{white}{\includegraphics[width=0.28\textwidth,height=0.31\textheight,keepaspectratio]{lofi/lofi-4-detail-poi.png}} \\[4pt]
+  \footnotesize (a) Peta Eksplorasi (Beranda) &
+  \footnotesize (b) Pemicu Lokasi \& Jelajah &
+  \footnotesize (c) Detail POI \& Pemutar Audio \\[10pt]
+\end{tabular}
+
+\begin{tabular}{@{}cc@{}}
+  \fcolorbox{black!20}{white}{\includegraphics[width=0.28\textwidth,height=0.31\textheight,keepaspectratio]{lofi/lofi-2-navigasi.png}} &
+  \fcolorbox{black!20}{white}{\includegraphics[width=0.28\textwidth,height=0.31\textheight,keepaspectratio]{lofi/lofi-5-search-filter.png}} \\[4pt]
+  \footnotesize (d) Navigasi Rute &
+  \footnotesize (e) Pencarian \& Daftar POI
+\end{tabular}
 \caption{Low-Fidelity Wireframe Alur Eksplorasi Utama}
 \label{fig:wireframe}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\setlength{\fboxsep}{1.5pt}%
+\setlength{\fboxrule}{0.4pt}%
+\begin{tabular}{@{}ccc@{}}
+  \fcolorbox{black!20}{white}{\includegraphics[width=0.28\textwidth,height=0.31\textheight,keepaspectratio]{lofi/lofi-6-trail-planner.png}} &
+  \fcolorbox{black!20}{white}{\includegraphics[width=0.28\textwidth,height=0.31\textheight,keepaspectratio]{lofi/lofi-7-itinerary.png}} &
+  \fcolorbox{black!20}{white}{\includegraphics[width=0.28\textwidth,height=0.31\textheight,keepaspectratio]{lofi/lofi-8-profil-paspor.png}} \\[4pt]
+  \footnotesize (a) Perencana Rute (Trail Planner) &
+  \footnotesize (b) Itinerary Rute Kuliner &
+  \footnotesize (c) Profil \& Paspor Kuliner
+\end{tabular}
+\caption{Low-Fidelity Wireframe Rute Kuliner, Profil, dan Paspor}
+\label{fig:wireframe-lanjutan}
 \end{figure}
 
 \section{Arsitektur Sistem dan Tumpukan Teknologi (Technology Stack)}
