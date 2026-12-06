@@ -1,0 +1,38 @@
+# Render Blueprint: backend API Mangan Yuk (Express + Prisma, DB di Supabase hosted).
+# Pakai: Render Dashboard → New → Blueprint → pilih repo ini.
+# Variabel bertanda `sync: false` diminta saat setup pertama; isi dari backend/.env (jangan di-commit).
+services:
+  - type: web
+    name: mangan-yuk-api
+    runtime: node
+    plan: free
+    region: singapore
+    rootDir: backend
+    branch: main
+    # tsx (dipakai `npm start`) ada di devDependencies, jadi devDeps ikut dipasang.
+    buildCommand: npm ci --include=dev && npx prisma generate
+    startCommand: npm start
+    autoDeploy: true
+    # Hanya redeploy kalau isi folder backend berubah.
+    buildFilter:
+      paths:
+        - backend/**
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # Render di belakang proxy: rate limit membaca IP asli pengguna.
+      - key: TRUST_PROXY
+        value: "1"
+      - key: RESET_LINK_BASE
+        value: manganyuk://reset
+      # Dibuat acak oleh Render (64 karakter base64), memenuhi syarat minimal 32 karakter.
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
