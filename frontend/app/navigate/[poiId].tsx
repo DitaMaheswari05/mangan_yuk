@@ -42,11 +42,18 @@ export default function NavigateScreen() {
   const mapRef = useRef<CameraRef | null>(null);
 
   const area = areaJson;
-  const cleanPoiId = useMemo(() => sanitizePoiId(poiId), [poiId]);
-  const isAreaTarget = cleanPoiId === area.id;
+  const rawId = useMemo(() => {
+    const raw = Array.isArray(poiId) ? poiId[0] : poiId;
+    return typeof raw === 'string' ? raw.trim() : '';
+  }, [poiId]);
+  const isAreaTarget = rawId === area.id;
+  const cleanPoiId = useMemo(
+    () => (isAreaTarget ? null : sanitizePoiId(poiId)),
+    [poiId, isAreaTarget],
+  );
   const targetPoi = useMemo(
-    () => (cleanPoiId && !isAreaTarget ? getPoiById(cleanPoiId) : undefined),
-    [cleanPoiId, isAreaTarget],
+    () => (cleanPoiId ? getPoiById(cleanPoiId) : undefined),
+    [cleanPoiId],
   );
   const targetName = targetPoi?.name ?? (isAreaTarget ? area.name : '');
   const visitedPoiIds = useVisitedPoiIds();
