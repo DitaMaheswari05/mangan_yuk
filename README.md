@@ -146,7 +146,7 @@ npx prisma validate
 npm test
 ```
 
-Laporan hasil pengujian ada di [docs/testing/](docs/testing/).
+Laporan hasil pengujian ada di [docs/testing/](docs/testing/). Pengujian otomatis mencakup pendekatan berlapis **SOA Testing (Tier 1–4)**: uji fungsional & skenario negatif, keamanan (*SQL injection*, *XSS*, *CSRF/CORS*, header *Helmet*, enkripsi `bcryptjs`/JWT), performa beban puncak, *process testing* (simulator GPS & siklus akun), integrasi *end-to-end*, serta regresi (**338 test Jest** di frontend dan **69 test Vitest** di backend).
 
 ## Deploy
 

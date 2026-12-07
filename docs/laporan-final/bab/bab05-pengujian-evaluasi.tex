@@ -18,7 +18,7 @@ Pengujian dilaksanakan pada Sprint 5 (Minggu ke-14) terhadap aplikasi \textbf{Ma
 Nama Produk dan Versi Build & ManganYuk!, versi final v1.0.0 (\texttt{ManganYuk-v1.0-release.apk}) \\ \hline
 Kebutuhan dalam Lingkup & Kebutuhan utama F01--F08 serta kebutuhan tambahan F09--F12 \\ \hline
 Di Luar Lingkup Pengujian & Pemesanan makanan daring \& pembayaran digital (NG01), rekomendasi/chatbot berbasis LLM (NG02), pembaruan stok/antrean \textit{real-time} (NG03), kawasan kuliner selain Sudirman Street Food (NG04), reservasi meja (NG05), serta platform iOS. \\ \hline
-Periode Pengujian & Sprint 5 (Minggu ke-14), 18--25 November 2026 (Alpha Testing Android: 24 Nov 2026; Unit/Static Test: 25 Nov 2026; Beta Testing: \textit{[isi tanggal pelaksanaan UAT]}) \\ \hline
+Periode Pengujian & Sprint 5 (Minggu ke-14), 18--25 November 2026 (Alpha Testing Android: 24 Nov 2026; Unit/Static Test: 25 Nov 2026; Beta Testing UAT: 26 Nov \& 5 Des 2026) \\ \hline
 Lokasi Pengujian Lapangan & Sudirman Street Day and Night Market, Jl. Jend. Sudirman No. 107, Bandung \\ \hline
 \end{longtable}
 
@@ -174,7 +174,7 @@ UC-15 & Preferensi Halal (Pengunjung) & F12 & SC-36 & Mengaktifkan ``Hanya tenan
 
 \section{Hasil Alpha Testing, Pencatatan Defect, dan Retest}
 
-Pengujian Alpha dilakukan pada 24 November 2026 terhadap seluruh \textbf{51 Test Case} pada perangkat fisik Android oleh seluruh anggota Kelompok 6, serta diperkuat oleh pengujian otomatis (Jest: 32/32 suite, 302/302 test lulus; Vitest: 2/2 file, 37/37 test lulus). Tabel~\ref{tab:ringkasan-alpha} merangkum perwakilan hasil Alpha Testing per kelompok fungsional (rincian seluruh 51 TC dimuat pada Lampiran~C), sedangkan Tabel~\ref{tab:defect-retest} mencatat temuan defect statis dan hasil \textit{retest}-nya.
+Pengujian Alpha dilakukan pada 24 November 2026 terhadap seluruh \textbf{51 Test Case} pada perangkat fisik Android oleh seluruh anggota Kelompok 6, serta diperkuat oleh pengujian otomatis berlapis hingga tahap finalisasi (Jest: \textbf{36/36 suite, 338/338 test lulus}; Vitest: \textbf{4/4 file, 69/69 test lulus}). Tabel~\ref{tab:ringkasan-alpha} merangkum perwakilan hasil Alpha Testing per kelompok fungsional (rincian seluruh 51 TC dimuat pada Lampiran~C), sedangkan Tabel~\ref{tab:defect-retest} mencatat temuan defect statis dan hasil \textit{retest}-nya.
 
 \begin{longtable}{|C{0.11}|L{0.23}|L{0.26}|L{0.26}|L{0.14}|}
 \caption{Ringkasan Hasil Alpha Testing}
@@ -209,6 +209,27 @@ TC-34-01 s.d. TC-36-02 & Paspor Kuliner (3 TC), Akun Lokal (2 TC), Preferensi Ha
 DF-01 & Static (\texttt{tsc}) & \texttt{npm run typecheck} di \texttt{frontend/} gagal dengan 3 error \texttt{TS2307}: modul \texttt{expo-image-picker}, \texttt{react-native-\hspace{0pt}view-shot}, dan \texttt{expo-sharing} tidak ditemukan pada modal ulasan. & Major & Menjalankan \texttt{npm ci} di \texttt{frontend/} agar seluruh dependensi terpasang sesuai \texttt{package-\hspace{0pt}lock.json}. & Closed & Pass (0 error \texttt{tsc}, 25 Nov 2026) \\ \hline
 \end{longtable}
 
+\subsection{Pengujian Berlapis SOA (Tier 1--4) dan Keamanan Aplikasi}
+
+Selain pengujian lapangan, aplikasi diuji secara otomatis mengikuti pendekatan berlapis \textit{SOA Testing} (\textit{bottom-up execution}: \textit{service level} \(\rightarrow\) \textit{process testing} \(\rightarrow\) \textit{end-to-end} \(\rightarrow\) \textit{regression}) pada suite \texttt{backend/src/\_\_tests\_\_/soa-testing.test.ts} (Vitest) dan \texttt{frontend/src/\_\_tests\_\_/soa-testing.test.ts} (Jest). Ringkasan cakupan dan hasilnya disajikan pada Tabel~\ref{tab:soa-testing}.
+
+\begin{longtable}{|L{0.20}|L{0.58}|C{0.22}|}
+\caption{Ringkasan Pengujian Berlapis SOA (Tier 1--4) dan Keamanan}
+\label{tab:soa-testing}\\
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{Tingkatan Pengujian} & \cellcolor[HTML]{D9EAF7}\textbf{Cakupan Skenario yang Diuji} & \cellcolor[HTML]{D9EAF7}\textbf{Hasil} \\ \hline
+\endfirsthead
+\hline
+\cellcolor[HTML]{D9EAF7}\textbf{Tingkatan Pengujian} & \cellcolor[HTML]{D9EAF7}\textbf{Cakupan Skenario yang Diuji} & \cellcolor[HTML]{D9EAF7}\textbf{Hasil} \\ \hline
+\endhead
+Tier 1: Service Level -- Functional & Respons bisnis valid, skenario negatif (\texttt{budget = 0}, \texttt{rating > 5}, body \textgreater{}16 KB \(\rightarrow\) \texttt{413}), serta ketepatan kode error HTTP (\texttt{400}, \texttt{401}, \texttt{403}, \texttt{404}, \texttt{409}, \texttt{413}). & Pass \\ \hline
+Tier 1: Service Level -- Security & Uji payload \textit{SQL injection} (email, \texttt{poiId}, \texttt{reviewId}, \texttt{photoPath}, password/ulasan), penolakan \textit{XSS} (\texttt{displayName}, \texttt{deviceLabel}, \texttt{reviewText}), proteksi \textit{CSRF/CORS} \& header \texttt{helmet}, enkripsi \texttt{bcryptjs}, serta penolakan JWT palsu/\texttt{alg:none}. & Pass \\ \hline
+Tier 1: Service Level -- Performance & Beban paralel 50 request \texttt{/health} dan 30 pembacaan ulasan (\textless{}2 dtk), serta 100 iterasi \textit{search}, rekomendasi, \textit{trail planner}, dan \textit{geofence} atas 31 POI (\textless{}500 ms). & Pass \\ \hline
+Tier 2: Process Testing & Simulator siklus akun penuh (\textit{register} \(\rightarrow\) preferensi \(\rightarrow\) ulasan + stempel \(\rightarrow\) \textit{refresh token} \(\rightarrow\) hapus akun) dan simulator lintasan GPS (\textit{entry} \(\rightarrow\) \textit{proximity} \(\rightarrow\) \textit{dwell} \(\rightarrow\) \textit{exit} \(\rightarrow\) \textit{cooldown}). & Pass \\ \hline
+Tier 3: End-to-End & Agregasi rating multi-pengguna \& isolasi kepemilikan (\texttt{403}), serta integrasi \textit{end-to-end} filter halal \(\rightarrow\) pencarian \(\rightarrow\) \textit{trail planner} \(\rightarrow\) navigasi rute \(\rightarrow\) rekomendasi. & Pass \\ \hline
+Tier 4: Regression & Deteksi \textit{refresh token reuse}, pencegahan stempel ganda, regresi navigasi luar kawasan (\texttt{/navigate/sudirman-street-food}), dan integritas 31 POI (termasuk koordinat \texttt{P20}). & Pass \\ \hline
+\end{longtable}
+
 \section{Hasil Beta Testing (User Acceptance Testing)}
 
 Beta Testing (UAT) dirancang untuk melibatkan calon pengguna di luar tim pengembang sesuai profil target pengguna pada Bab~1. Instrumen lengkap pernyataan kuesioner (\texttt{KS1--KP3}) serta tabel distribusi jawaban mentah dimuat pada Lampiran~D.
@@ -223,12 +244,12 @@ Beta Testing (UAT) dirancang untuk melibatkan calon pengguna di luar tim pengemb
 \cellcolor[HTML]{D9EAF7}\textbf{Aspek Responden} & \cellcolor[HTML]{D9EAF7}\textbf{Keterangan} \\ \hline
 \endhead
 Target Pengguna (Sesuai Bab 1) & Pengunjung kawasan kuliner Sudirman Street Food (lokal/non-lokal) dan pengunjung dengan waktu terbatas \\ \hline
-Jumlah Responden & 3 responden di luar tim pengembang (seluruhnya memberikan masukan kualitatif dan mengisi kuesioner skala Likert) \\ \hline
-Metode Rekrutmen & \textit{[Isi metode rekrutmen, misalnya pengunjung langsung di kawasan Sudirman Street Food]} \\ \hline
-Lokasi dan Waktu Pelaksanaan & Sudirman Street Day and Night Market, Bandung, \textit{[isi tanggal dan jam pelaksanaan]} \\ \hline
+Jumlah Responden & 3 responden di luar tim pengembang pada 2 sesi pengujian (seluruhnya memberikan masukan kualitatif dan mengisi kuesioner skala Likert) \\ \hline
+Metode Rekrutmen & Rekrutmen langsung (\textit{purposive sampling}) terhadap rekan mahasiswa di luar anggota kelompok yang memiliki minat eksplorasi kuliner serta pemahaman di bidang desain antarmuka dan pengalaman pengguna (UI/UX). \\ \hline
+Lokasi dan Waktu Pelaksanaan & Kampus ITB Ganesha, Bandung, pada 26 November 2026 dan 5 Desember 2026 pukul 12.00 WIB (2 sesi pengujian). \\ \hline
 \end{longtable}
 
-\begin{longtable}{|C{0.09}|L{0.49}|C{0.18}|L{0.24}|}
+\begin{longtable}{|C{0.08}|L{0.33}|C{0.16}|L{0.43}|}
 \caption{Hasil Pelaksanaan Tugas Penggunaan (Usability Tasks)}
 \label{tab:tugas-uat}\\
 \hline
@@ -237,12 +258,14 @@ Lokasi dan Waktu Pelaksanaan & Sudirman Street Day and Night Market, Bandung, \t
 \hline
 \cellcolor[HTML]{D9EAF7}\textbf{Kode} & \cellcolor[HTML]{D9EAF7}\textbf{Instruksi Tugas untuk Responden} & \cellcolor[HTML]{D9EAF7}\textbf{Berhasil tanpa Bantuan} & \cellcolor[HTML]{D9EAF7}\textbf{Catatan Observasi} \\ \hline
 \endhead
-T1 & Buka aplikasi, masuk/daftar akun lokal, ikuti onboarding (izinkan lokasi \& notifikasi, pilih preferensi), lalu aktifkan Mode Jelajah. & \textit{[\_\_ dari \_\_ (...\%)]} & \\ \hline
-T2 & Setelah memasuki kawasan, rencanakan trail untuk 60 menit dengan budget Rp50.000, lalu mulai trail. & \textit{[\_\_ dari \_\_ (...\%)]} & \\ \hline
-T3 & Ikuti navigasi menuju tenant pertama dengan ponsel di saku, lalu dengarkan narasi audio tenant tersebut. & \textit{[\_\_ dari \_\_ (...\%)]} & \\ \hline
-T4 & Cari tenant melalui kolom pencarian, terapkan filter harga \textless{}Rp15rb, lalu jadikan salah satu tenant sebagai tujuan. & \textit{[\_\_ dari \_\_ (...\%)]} & \\ \hline
-T5 & Setelah selesai di tenant, lihat rekomendasi tenant berikutnya, lalu akhiri sesi dengan Selesai Jelajah. & \textit{[\_\_ dari \_\_ (...\%)]} & \\ \hline
+T1 & Buka aplikasi, masuk/daftar akun lokal, ikuti onboarding (izinkan lokasi \& notifikasi, pilih preferensi), lalu aktifkan Mode Jelajah. & 3 dari 3 (100\%) & Seluruh responden menyelesaikan onboarding dan aktivasi Mode Jelajah secara mandiri (selaras dengan KS1 = 14/15 dan KS3 = 14/15); muncul saran pengosongan placeholder form serta pengaturan in-app (\texttt{FB-06}, \texttt{FB-08}). \\ \hline
+T2 & Setelah memasuki kawasan, rencanakan trail untuk 60 menit dengan budget Rp50.000, lalu mulai trail. & 3 dari 3 (100\%) & Responden langsung memahami input durasi dan budget tanpa kendala (selaras dengan skor sempurna KL2 = 15/15 dan KP3 = 15/15), disertai saran fitur \textit{drag-reorder} urutan langkah trail (\texttt{FB-08}). \\ \hline
+T3 & Ikuti navigasi menuju tenant pertama dengan ponsel di saku, lalu dengarkan narasi audio tenant tersebut. & 3 dari 3 (100\%) & Navigasi dan pemutaran audio berhasil dijalankan seluruh responden (KS2 = 12/15, KL1 = 13/15, KI2 = 12/15), namun muncul catatan agar tersedia tombol \textit{Stop}/seek audio dan penyelarasan tampilan notifikasi (\texttt{FB-05}). \\ \hline
+T4 & Cari tenant melalui kolom pencarian, terapkan filter harga \textless{}Rp15rb, lalu jadikan salah satu tenant sebagai tujuan. & 3 dari 3 (100\%) & Pencarian dan filter harga berjalan lancar tanpa bantuan (KL3 = 15/15, KI1 = 14/15), dengan usulan penambahan urutan ``Terdekat'' (\texttt{FB-04}) serta dropdown saran kata (\texttt{FB-08}). \\ \hline
+T5 & Setelah selesai di tenant, lihat rekomendasi tenant berikutnya, lalu akhiri sesi dengan Selesai Jelajah. & 3 dari 3 (100\%) & Responden dapat melihat rekomendasi berikutnya dan mengakhiri sesi dengan lancar (KI3 = 12/15, KP1 = 13/15, KP2 = 14/15), disertai masukan interaksi pin peta serta alur ulasan/Paspor Kuliner (\texttt{FB-01}--\texttt{FB-03}, \texttt{FB-07}). \\ \hline
 \end{longtable}
+
+Berdasarkan Tabel~\ref{tab:tugas-uat} dan distribusi jawaban kuesioner Likert pada Lampiran~D (Tabel~\ref{tab:kuesioner-d1}), seluruh responden (3 dari 3 atau 100\%) mampu menyelesaikan kelima tugas utama (\texttt{T1--T5}) tanpa bantuan fasilitator. Hasil observasi tugas tersebut konsisten dengan skor kuesioner: tugas perencanaan rute (\texttt{T2}) serta pencarian dan filter (\texttt{T4}) memperoleh skor sempurna \textbf{15/15 (3 SS)} pada aspek efisiensi waktu (\texttt{KP3}), kesesuaian trail (\texttt{KL2}), dan kemudahan pencarian/filter (\texttt{KL3}). Sementara itu, tugas yang berkaitan dengan audio, notifikasi, dan rekomendasi (\texttt{T3} dan \texttt{T5}) memperoleh skor yang sedikit lebih konservatif (\textbf{12/15} pada \texttt{KS2}, \texttt{KI2}, dan \texttt{KI3}, termasuk masing-masing 1 penilaian Netral pada \texttt{KI2} dan \texttt{KI3}) karena responden mengharapkan kontrol pemutaran audio yang lebih lengkap (tombol \textit{Stop} dan \textit{seek}), tampilan notifikasi yang lebih rapi (\texttt{FB-05}), serta penyempurnaan alur ulasan dan interaksi peta (\texttt{FB-01}--\texttt{FB-03}, \texttt{FB-07}). Seluruh masukan tersebut telah ditindaklanjuti sebagaimana dirangkum pada Tabel~\ref{tab:masukan-uat}.
 
 Kuesioner menggunakan skala Likert 1--5 dengan keterangan: 1 = Sangat Tidak Setuju (STS), 2 = Tidak Setuju (TS), 3 = Netral (N), 4 = Setuju (S), dan 5 = Sangat Setuju (SS). \begin{itemize}
   \item \(\text{Nilai Maksimal} = 5 \times \text{Jumlah Responden}\)
@@ -312,6 +335,6 @@ F09 & Location Privacy \& Consent & 4 & 4 & 0 & 100\% & \(\boxtimes\) Pass & Uji
 F10 & Paspor Kuliner \& Ulasan & 3 & 3 & 0 & 100\% & \(\boxtimes\) Pass & Uji Android, \texttt{09-passport} (10/10), \texttt{api.test} (7/7), \texttt{reviews.test} (16/16) \\ \hline
 F11 & Akun Pengguna Lokal & 2 & 2 & 0 & 100\% & \(\boxtimes\) Pass & Uji Android, \texttt{auth.test} (21/21), \texttt{10-onboarding} (9/9) \\ \hline
 F12 & Preferensi Halal & 2 & 2 & 0 & 100\% & \(\boxtimes\) Pass & Uji Android \& unit \texttt{halal.test.ts} \\ \hline
-\multicolumn{2}{|r|}{\textbf{Total (F01--F12)}} & \textbf{51} & \textbf{51} & \textbf{0} & \textbf{100\%} & \textbf{100\% Pass} & \textbf{51/51 TC Alpha, 302 Jest \& 37 Vitest lolos} \\ \hline
+\multicolumn{2}{|r|}{\textbf{Total (F01--F12)}} & \textbf{51} & \textbf{51} & \textbf{0} & \textbf{100\%} & \textbf{100\% Pass} & \textbf{51/51 TC Alpha, 338 Jest \& 69 Vitest lolos} \\ \hline
 \end{longtable}
 \end{landscapepage}

@@ -6,7 +6,7 @@
 
 Berdasarkan perancangan, implementasi selama lima sprint, serta pengujian produk \textbf{ManganYuk!} pada studi kasus kawasan kuliner Sudirman Street Day and Night Market, Bandung, dapat disimpulkan hal-hal berikut:
 \begin{enumerate}
-  \item \textbf{Pemenuhan Kebutuhan dan Alpha Testing:} Seluruh kebutuhan fungsional utama (F01--F08) serta kebutuhan tambahan (F09--F12) telah terimplementasi penuh dalam aplikasi Android berarsitektur \textit{offline-first} dengan 31 POI terkurasi. Pada Alpha Testing di perangkat Android, seluruh \textbf{51 dari 51 Test Case (100\%)} berstatus \textbf{Pass}, didukung kelulusan 302/302 unit test Jest (32 suite frontend), 37/37 unit test Vitest (backend), serta 0 error \textit{typecheck} setelah penutupan defect \texttt{DF-01}.
+  \item \textbf{Pemenuhan Kebutuhan dan Alpha Testing:} Seluruh kebutuhan fungsional utama (F01--F08) serta kebutuhan tambahan (F09--F12) telah terimplementasi penuh dalam aplikasi Android berarsitektur \textit{offline-first} dengan 31 POI terkurasi. Pada Alpha Testing di perangkat Android, seluruh \textbf{51 dari 51 Test Case (100\%)} berstatus \textbf{Pass}, didukung kelulusan \textbf{338/338} test Jest (36 suite frontend), \textbf{69/69} test Vitest (4 file backend) termasuk pengujian berlapis SOA Tier 1--4 serta keamanan (SQLi, XSS, CSRF/CORS, enkripsi), dan 0 error \textit{typecheck} setelah penutupan defect \texttt{DF-01}.
   \item \textbf{Hasil Beta Testing (UAT):} Masukan kualitatif dan kuesioner skala Likert 1--5 dari 3 responden di luar tim pengembang (Tabel~\ref{tab:masukan-uat}) telah ditindaklanjuti serta diverifikasi melalui kode dan unit test (termasuk \texttt{ratings.test.ts}, \texttt{account-scope.test.ts}, dan \texttt{settings.test.ts}). Dari 3 responden tersebut diperoleh Indeks Penerimaan \textbf{88,89\%} (Kualitas Sistem), \textbf{84,44\%} (Kualitas Informasi), \textbf{95,56\%} (Kualitas Layanan), \textbf{93,33\%} (Kepuasan Pengguna), dan \textbf{90,56\%} secara keseluruhan (\textbf{Sangat Diterima}).
   \item \textbf{Dampak Transformasi Digital:} \textbf{ManganYuk!} menjawab rumusan masalah eksplorasi kawasan kuliner dengan menyatukan informasi menu, harga, status halal, dan cerita budaya ke dalam satu platform \textit{offline-first}, menghadirkan narasi audio \textit{eyes-free} dari \textit{lock screen}, memandu navigasi jalan kaki dalam aplikasi (MapLibre + OSRM), serta mengoptimalkan waktu dan anggaran pengunjung lewat \textit{Smart Culinary Trail Planner} tanpa mengorbankan privasi lokasi pengguna.
 \end{enumerate}
@@ -30,9 +30,15 @@ Berdasarkan perancangan, implementasi selama lima sprint, serta pengujian produk
 
 \section{Ringkasan Video Product Showcase dan Daftar Luaran Akhir}
 
-\textbf{Tautan YouTube Video Product Showcase:} \textit{[Isi tautan https://youtu.be/...]}
+\textbf{Tautan YouTube Video Product Showcase:} \url{https://youtu.be/4cCMma9iS-s?si=TbN88q3CB6iEF2-C}
 
-\textbf{Kepatuhan Teknis Video:} \(\square\) Durasi maksimal 3 menit \quad \(\square\) Format 16:9 (min. 1080p) \quad \(\square\) Audio jelas dan bebas pelanggaran hak cipta \quad \(\square\) Menampilkan aplikasi berjalan nyata
+\textbf{Kepatuhan Teknis Video:}
+\begin{itemize}[label={}]
+  \item \(\boxtimes\) Durasi maksimal 3 menit (1:18)
+  \item \(\boxtimes\) Format 16:9 (1080p)
+  \item \(\boxtimes\) Audio jelas dan bebas pelanggaran hak cipta
+  \item \(\boxtimes\) Menampilkan aplikasi berjalan nyata
+\end{itemize}
 
 \begin{longtable}{|C{0.14}|L{0.20}|L{0.66}|}
 \caption{Struktur Alur Video Product Showcase}
@@ -43,11 +49,11 @@ Berdasarkan perancangan, implementasi selama lima sprint, serta pengujian produk
 \hline
 \cellcolor[HTML]{D9EAF7}\textbf{Durasi} & \cellcolor[HTML]{D9EAF7}\textbf{Segmen Video} & \cellcolor[HTML]{D9EAF7}\textbf{Ringkasan Adegan dan Pesan Utama} \\ \hline
 \endhead
-0:00--0:20 & The Problem & Visual keramaian lorong Sudirman Street Food Bandung dan kendala pengunjung saat mencari menu, harga, status halal, serta arah tenant secara manual. \\ \hline
-0:20--0:40 & The Solution & Perkenalan aplikasi \textbf{ManganYuk!} sebagai pemandu eksplorasi kuliner berbasis lokasi dengan arsitektur \textit{offline-first} dan ramah privasi. \\ \hline
-0:40--2:20 & Product Experience & Demonstrasi nyata di perangkat Android: onboarding privasi, Mode Jelajah, \textit{entry}/\textit{proximity trigger}, putar narasi audio dari \textit{lock screen}, pencarian ``batagr'', navigasi rute OSRM + kompas, \textit{Smart Culinary Trail Planner}, dan Paspor Kuliner. \\ \hline
-2:20--2:45 & Digital Value & Perbandingan singkat pengalaman eksplorasi yang lebih hemat waktu, terarah sesuai budget, dan kaya cerita budaya lokal. \\ \hline
-2:45--3:00 & Closing & Tampilan nama aplikasi \textbf{ManganYuk!}, anggota Kelompok 06, mata kuliah II4011 Transformasi Digital, dan identitas STEI ITB. \\ \hline
+0:00--0:22 & The Problem \& Intro & Visual suasana kawasan Sudirman Street Food Bandung (tenant seperti Kencana 99, Sedap, Nipis Madu, Kuo Tie Kelenteng, dan Bacuk) serta kendala pengunjung saat menelusuri pilihan kuliner secara manual. \\ \hline
+0:22--0:33 & The Solution & Perkenalan aplikasi \textbf{ManganYuk!} pada layar pembuka (\textit{Selamat Datang di ManganYuk!}) disertai montase interaksi cepat fitur utama di perangkat smartphone. \\ \hline
+0:33--0:44 & Explore \& Audio Story & Demonstrasi \textit{side-by-side} di smartphone: peta interaktif (\textit{Navigasi menuju Umai}), deteksi lokasi tenant (\textit{Kamu Lagi di Umai}), pemutar narasi audio cerita, menu unggulan beserta harga, dan jam operasional. \\ \hline
+0:44--0:57 & Smart Culinary Trail Planner & Demonstrasi penyusunan rute kuliner sesuai preferensi (\texttt{30 mnt}, \texttt{Rp 150K}, \texttt{Manis}) pada layar ``Rute Kulinermu Siap!'' beserta rekomendasi tenant dan tombol \textit{Mulai Navigasi}. \\ \hline
+0:57--1:18 & Food Passport \& Closing & Demonstrasi pembuatan ulasan (\textit{Buat Ulasan Resto}) untuk fitur Paspor Kuliner, dilanjutkan cuplikan penutup suasana tenant Sudirman Street Food hingga \textit{fade out}. \\ \hline
 \end{longtable}
 
 \begin{longtable}{|C{0.08}|L{0.33}|L{0.15}|L{0.44}|}
@@ -61,7 +67,7 @@ Berdasarkan perancangan, implementasi selama lima sprint, serta pengujian produk
 \endhead
 1 & Aplikasi final yang dapat digunakan dan diuji (\texttt{.apk}, URL, atau QR Code) & \(\square\) Lengkap & Tautan APK dan QR Code pada Tabel 0.1 di Ringkasan Eksekutif \\ \hline
 2 & Dokumentasi singkat aplikasi dan petunjuk penggunaan & \(\boxtimes\) Lengkap & Tercakup pada Subbab 4.4 laporan ini serta \texttt{README.md} \\ \hline
-3 & Bukti \textit{field testing}, \textit{usability testing}, dan ringkasan perbaikan & \(\square\) Lengkap & Tercakup pada Bab 5, Lampiran B--D, dan \texttt{docs/testing/} \\ \hline
-4 & Tautan Video Product Showcase di YouTube (maksimal 3 menit) & \(\square\) Lengkap & \textit{[Isi tautan https://youtu.be/...]} \\ \hline
+3 & Bukti \textit{field testing}, \textit{usability testing}, dan ringkasan perbaikan & \(\boxtimes\) Lengkap & Tercakup pada Bab 5, Lampiran B--D, dan \texttt{docs/testing/} \\ \hline
+4 & Tautan Video Product Showcase di YouTube (maksimal 3 menit) & \(\boxtimes\) Lengkap & \url{https://youtu.be/4cCMma9iS-s?si=TbN88q3CB6iEF2-C} \\ \hline
 5 & AI and Tools Disclosure serta Development Log & \(\boxtimes\) Lengkap & Tercakup pada Subbab 3.5, Bab 4, dan Lampiran E \\ \hline
 \end{longtable}
