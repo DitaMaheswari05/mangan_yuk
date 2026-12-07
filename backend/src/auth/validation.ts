@@ -20,9 +20,15 @@ export const newPassword = str()
 /** Saat login/hapus akun, password lama tidak dicek ulang aturannya, cukup tidak kosong. */
 export const anyPassword = str().min(1, 'required').max(72, 'maxLength');
 
-export const displayName = str().trim().min(2, 'minLength').max(50, 'maxLength');
+const NO_HTML_ANGLE_RE = /^[^<>]*$/;
 
-const deviceLabel = str().trim().max(100, 'maxLength').optional();
+export const displayName = str()
+  .trim()
+  .min(2, 'minLength')
+  .max(50, 'maxLength')
+  .regex(NO_HTML_ANGLE_RE, 'format');
+
+const deviceLabel = str().trim().max(100, 'maxLength').regex(NO_HTML_ANGLE_RE, 'format').optional();
 const token = str().min(1, 'required').max(200, 'maxLength');
 
 export const registerBody = z.object({ email, password: newPassword, displayName, deviceLabel });

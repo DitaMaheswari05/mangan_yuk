@@ -20,10 +20,13 @@ export const rating = z
   .min(1, 'min')
   .max(5, 'max');
 
+const UNSAFE_HTML_RE = /<\s*\/?\s*(script|iframe|object|embed|svg|img|style|link)\b|\bon\w+\s*=|javascript:/i;
+
 export const reviewText = z
   .string({ invalid_type_error: 'type' })
   .trim()
   .max(1000, 'maxLength')
+  .refine((v) => !UNSAFE_HTML_RE.test(v), 'format')
   .transform((v) => (v.length === 0 ? null : v))
   .nullable()
   .optional()
@@ -70,6 +73,7 @@ export const updateReviewBody = z
       .string({ invalid_type_error: 'type' })
       .trim()
       .max(1000, 'maxLength')
+      .refine((v) => !UNSAFE_HTML_RE.test(v), 'format')
       .transform((v) => (v.length === 0 ? null : v))
       .nullable()
       .optional(),
