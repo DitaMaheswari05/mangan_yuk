@@ -3,7 +3,7 @@
   "build": {
     "development": { "developmentClient": true, "distribution": "internal" },
     "preview": { "distribution": "internal", "android": { "buildType": "apk" } },
-    "production": {
+    "production-store": {
       "android": {
         "buildType": "app-bundle"
       }
@@ -11,6 +11,10 @@
     "production-apk": {
       "environment": "production",
       "android": { "buildType": "apk" }
+    },
+    "production": {
+      "extends": "production-apk",
+      "env": { "EXPO_PUBLIC_FORCE_MOCK_LOCATION": "1" }
     }
   }
 }

@@ -20,6 +20,7 @@ Fitur Mode Jelajah (lokasi background dan geofence) tidak berjalan di Expo Go. P
 |-----------------------------|---------------------------------------------------------------------------|
 | `EXPO_PUBLIC_API_URL`       | URL backend lengkap dengan `https://` dan `/v1`, contoh `https://<domain-railway>/v1` |
 | `EXPO_PUBLIC_MOCK_LOCATION` | `1` = posisi palsu di Sudirman Street Food (hanya mode development)       |
+| `EXPO_PUBLIC_FORCE_MOCK_LOCATION` | `1` = posisi palsu juga di build rilis (demo/tes; profile EAS `production`) |
 
 - Kalau `EXPO_PUBLIC_API_URL` kosong, aplikasi memakai `http://localhost:3000/v1`. Di HP fisik,
   `localhost` adalah HP itu sendiri, jadi login dan daftar akan gagal dengan pesan
@@ -45,8 +46,9 @@ Fitur Mode Jelajah (lokasi background dan geofence) tidak berjalan di Expo Go. P
 |------------------|------------------------------------------|
 | `development`    | development client, distribusi internal  |
 | `preview`        | APK distribusi internal                  |
-| `production`     | App Bundle (AAB) untuk Play Store        |
+| `production`     | APK + lokasi mock Sudirman (demo/tes)    |
 | `production-apk` | APK dengan environment `production`      |
+| `production-store` | App Bundle (AAB) untuk Play Store      |
 
 ```bash
 eas build --profile production-apk --platform android
