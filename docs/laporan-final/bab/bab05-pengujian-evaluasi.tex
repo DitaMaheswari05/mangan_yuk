@@ -18,7 +18,7 @@ Pengujian dilaksanakan pada Sprint 5 (Minggu ke-14) terhadap aplikasi \textbf{Ma
 Nama Produk dan Versi Build & ManganYuk!, versi final v1.0.0 (\texttt{ManganYuk-v1.0-release.apk}) \\ \hline
 Kebutuhan dalam Lingkup & Kebutuhan utama F01--F08 serta kebutuhan tambahan F09--F12 \\ \hline
 Di Luar Lingkup Pengujian & Pemesanan makanan daring \& pembayaran digital (NG01), rekomendasi/chatbot berbasis LLM (NG02), pembaruan stok/antrean \textit{real-time} (NG03), kawasan kuliner selain Sudirman Street Food (NG04), reservasi meja (NG05), serta platform iOS. \\ \hline
-Periode Pengujian & Sprint 5 (Minggu ke-14), 18--25 November 2026 (Alpha Testing Android: 24 Nov 2026; Unit/Static Test: 25 Nov 2026; Beta Testing UAT: 26 Nov \& 5 Des 2026) \\ \hline
+Periode Pengujian & Akhir Sprint 4 hingga Sprint 5, 24 November--8 Desember 2026 (Alpha Testing Android: 24 Nov 2026; Unit/Static Test \& Retest: 25 Nov 2026; Beta Testing UAT: 26 Nov \& 5 Des 2026; SOA Testing \& finalisasi pasca-UAT: 29 Nov--8 Des 2026) \\ \hline
 Lokasi Pengujian Lapangan & Sudirman Street Day and Night Market, Jl. Jend. Sudirman No. 107, Bandung \\ \hline
 \end{longtable}
 
@@ -46,7 +46,7 @@ Beta Testing (UAT) & Calon pengguna (target user) & Mengukur kemudahan penggunaa
 \cellcolor[HTML]{D9EAF7}\textbf{Komponen Lingkungan} & \cellcolor[HTML]{D9EAF7}\textbf{Spesifikasi} \\ \hline
 \endhead
 Perangkat Uji & Perangkat fisik Android milik anggota tim pengembang dengan GPS aktif (serta Node.js + Jest/Vitest untuk uji otomatis) \\ \hline
-Backend dan Sumber Data & Dataset lokal \texttt{pois.json} (31 POI dibundel di APK), tile peta OpenStreetMap (MapLibre), layanan rute jalan kaki OSRM publik, serta backend Supabase untuk Paspor Kuliner dan ulasan (F10) \\ \hline
+Backend dan Sumber Data & Dataset lokal \texttt{pois.json} (31 POI dibundel di APK), tile peta OpenStreetMap (MapLibre), layanan rute jalan kaki OSRM publik, serta Backend REST API Express/Prisma (hosting Railway) dan Supabase untuk akun, Paspor Kuliner, dan ulasan (F10--F11) \\ \hline
 Teknologi Pemicu Lokasi & GPS Geofencing (\textit{foreground service} \texttt{expo-task-manager}, akurasi tinggi, filter \textgreater{}30 m) \\ \hline
 Kondisi Lapangan & Area koridor Sudirman Street Day and Night Market (semi-terbuka), pukul 10.00 WIB / jam operasional tenant dengan sinyal GPS aktif \\ \hline
 \end{longtable}
