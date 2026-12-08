@@ -28,16 +28,8 @@ function formatRupiah(amount: number): string {
   return `Rp${amount.toLocaleString('id-ID')}`;
 }
 
-function formatDistance(meters: number): string {
-  if (meters >= 1000) {
-    return `${(meters / 1000).toFixed(1)} km`;
-  }
-  return `${Math.round(meters)} m`;
-}
-
 export function PoiDetailPopup({
   poi,
-  distanceM = null,
   rating,
   visited = false,
   onClose,
@@ -56,13 +48,6 @@ export function PoiDetailPopup({
 
   const signatureItems = poi.menu.filter((item) => item.isSignature);
   const featuredMenu = (signatureItems.length > 0 ? signatureItems : poi.menu).slice(0, 2);
-
-  const priceRangeLabel =
-    poi.priceMinIdr > 0
-      ? poi.priceMaxIdr > poi.priceMinIdr
-        ? `${formatRupiah(poi.priceMinIdr)} – ${formatRupiah(poi.priceMaxIdr)}`
-        : formatRupiah(poi.priceMinIdr)
-      : null;
 
   const descriptionText =
     poi.description ||
@@ -129,15 +114,9 @@ export function PoiDetailPopup({
                   {poi.categoryLabel}
                 </Text>
               </View>
-              {distanceM !== null ? (
-                <View style={styles.distancePill}>
-                  <Ionicons name="location-outline" size={13} color="#FF8316" />
-                  <Text style={styles.distanceText}>~{formatDistance(distanceM)}</Text>
-                </View>
-              ) : null}
             </View>
 
-            {/* Badges: Open status, Halal, Price */}
+            {/* Badges: Open status, Halal */}
             <View style={styles.badgeRow}>
               <View
                 style={[
@@ -176,12 +155,6 @@ export function PoiDetailPopup({
                   >
                     {poi.isHalal ? 'Halal' : 'Non-Halal'}
                   </Text>
-                </View>
-              ) : null}
-
-              {priceRangeLabel ? (
-                <View style={[styles.metaBadge, styles.metaBadgeNeutral]}>
-                  <Text style={styles.metaBadgeTextNeutral}>{priceRangeLabel}</Text>
                 </View>
               ) : null}
             </View>
@@ -354,23 +327,6 @@ const styles = StyleSheet.create({
     lineHeight: 16,
     color: '#707070',
   },
-  distancePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-    backgroundColor: '#FFF4EA',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 100,
-    marginTop: 2,
-  },
-  distanceText: {
-    fontFamily: fontFamily.medium,
-    fontSize: 12,
-    lineHeight: 16,
-    color: '#FF8316',
-    includeFontPadding: false,
-  },
   badgeRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -393,9 +349,6 @@ const styles = StyleSheet.create({
   metaBadgeWarn: {
     backgroundColor: '#FFEAEA',
   },
-  metaBadgeNeutral: {
-    backgroundColor: '#F5F5F5',
-  },
   statusDot: {
     width: 6,
     height: 6,
@@ -415,13 +368,6 @@ const styles = StyleSheet.create({
   },
   metaBadgeTextWarn: {
     color: '#B3261E',
-  },
-  metaBadgeTextNeutral: {
-    fontFamily: fontFamily.medium,
-    fontSize: 11,
-    lineHeight: 15,
-    color: '#4D4D4D',
-    includeFontPadding: false,
   },
   description: {
     fontFamily: fontFamily.regular,
