@@ -15,6 +15,14 @@ Paspor Kuliner.
 | 4   | Samantha Laqueenna Ginting  | 13523138 | Front End & UI Implementation                |
 | 5   | Anggita Najmi Layali        | 18223122 | UI/UX Designer & Multimodal Content          |
 
+## Unduh Aplikasi (Android APK)
+
+Unduh berkas instalasi rilis final (**`ManganYuk-v1.0-release.apk`**) melalui tautan atau pindai QR Code berikut:
+
+- **Tautan Google Drive:** [Download ManganYuk-v1.0-release.apk](https://drive.google.com/file/d/1jrh3M7Ezj6Q8SSVtnMJ_eN-I3b04qBBh/view?usp=sharing)
+
+<img src="docs/laporan-final/images/qr-apk.png" alt="QR Code Unduh APK Mangan Yuk" width="180" />
+
 ## Fitur utama
 
 - **Explore**: peta OpenStreetMap (MapLibre) dengan batas kawasan dan marker tenant. Search bar
