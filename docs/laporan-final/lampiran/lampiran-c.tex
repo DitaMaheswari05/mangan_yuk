@@ -3,6 +3,7 @@
 \label{app:test-case-alpha}
 
 \newcommand{\tcactual}{}
+\newcommand{\tcbukti}{}
 \newcommand{\tcspec}[9]{%
 \par\noindent\textbf{Spesifikasi Test Case #1}\par
 \begin{longtable}{|L{0.28}|L{0.72}|}
@@ -22,7 +23,7 @@
 \textbf{Hasil yang diharapkan} & #9 \\ \hline
 \textbf{Hasil aktual} & \tcactual \\ \hline
 \textbf{Status} & \passbox \\ \hline
-\textbf{Bukti} & \\ \hline
+\textbf{Bukti} & \tcbukti \\ \hline
 \textbf{Penguji / tanggal / perangkat} & Semua anggota kelompok 6 / 24 November 2026 / Android \\ \hline
 \textbf{Defect ID} & \\ \hline
 \end{longtable}
@@ -33,6 +34,7 @@
 \subsection*{UC-01 Melakukan onboarding dan memberi izin lokasi/notifikasi}
 
 \renewcommand{\tcactual}{Sesuai ekspektasi pada perangkat Android (Alur privasi lolos (\texttt{08-privacy}, \texttt{10-onboarding})). Layar penjelasan lokasi (alasan, kapan lokasi dibaca, riwayat lokasi tidak dikirim ke backend Mangan Yuk, dan pengecualian layanan rute OSRM saat navigasi) tampil sebelum dialog izin sistem. Setelah izin diberikan, preferensi tersimpan dan Beranda menampilkan peta MapLibre dengan posisi pengguna.}
+\renewcommand{\tcbukti}{\url{https://drive.google.com/drive/folders/1buK7yp8p_yTT86R0xZOdf2YSNw5vadXm?usp=drive_link}}
 \tcspec{TC-01-01}
 {SC-01 / UC-01}
 {F09 Location Privacy \& Consent; F01 Location Awareness; F12 Preferensi Halal}
@@ -48,6 +50,7 @@
 {Layar penjelasan lokasi (alasan, kapan lokasi dibaca, riwayat lokasi tidak dikirim ke backend Mangan Yuk, dan pengecualian layanan rute OSRM saat navigasi) tampil sebelum dialog izin sistem. Setelah izin diberikan, preferensi tersimpan dan Beranda menampilkan peta MapLibre dengan posisi pengguna.}
 
 \renewcommand{\tcactual}{Sesuai ekspektasi pada perangkat Android (Logika izin (\texttt{10-onboarding}) lolos). Muncul penjelasan bahwa trigger otomatis dan navigasi tidak tersedia, dengan tombol Buka Pengaturan dan Lanjut tanpa Lokasi. Peta tampil tanpa posisi pengguna beserta daftar tenant. Kartu POI P01 dan tombol audio dapat dibuka manual; trigger otomatis dan navigasi tidak aktif.}
+\renewcommand{\tcbukti}{\url{https://drive.google.com/drive/folders/1j9mofpscYsbbZWhqJxHb-36Fz5TP6Fdq?usp=drive_link}}
 \tcspec{TC-02-01}
 {SC-02 / UC-01}
 {F01 Location Awareness}
@@ -65,6 +68,7 @@
 \subsection*{UC-02 Melihat posisi dan status di dalam/di luar area}
 
 \renewcommand{\tcactual}{Sesuai ekspektasi pada perangkat Android. Titik biru dengan lingkaran akurasi tampil di peta MapLibre \(\le\)10 detik setelah aplikasi dibuka.}
+\renewcommand{\tcbukti}{\url{https://drive.google.com/drive/folders/1tkxOOXZZMLq9ceyuGFt1-sa0cbtMWJDR?usp=drive_link}}
 \tcspec{TC-03-01}
 {SC-03 / UC-02}
 {F01 Location Awareness}
@@ -78,6 +82,7 @@
 {Titik biru dengan lingkaran akurasi tampil di peta MapLibre \(\le\)10 detik setelah aplikasi dibuka.}
 
 \renewcommand{\tcactual}{Sesuai ekspektasi pada perangkat Android (Logika jarak (\texttt{01-geofence}) lolos). Titik biru berpindah mengikuti pergerakan pengguna (pembaruan tiap \(\pm\)3 detik atau perpindahan \(\ge\)5 m).}
+\renewcommand{\tcbukti}{\url{https://drive.google.com/drive/folders/1tkxOOXZZMLq9ceyuGFt1-sa0cbtMWJDR?usp=drive_link}}
 \tcspec{TC-03-02}
 {SC-03 / UC-02}
 {F01 Location Awareness}
@@ -91,6 +96,7 @@
 {Titik biru berpindah mengikuti pergerakan pengguna (pembaruan tiap \(\pm\)3 detik atau perpindahan \(\ge\)5 m).}
 
 \renewcommand{\tcactual}{Sesuai ekspektasi pada perangkat Android (Logika boundary (\texttt{01-geofence}) lolos). Status ``Di luar area'' berubah menjadi ``Di dalam area'' saat pengguna melewati batas ke dalam, dan kembali menjadi ``Di luar area'' saat pengguna keluar.}
+\renewcommand{\tcbukti}{\url{https://drive.google.com/drive/folders/1l8TZbJUNv-a-p2HFAtgI0i9_nqieBZEX?usp=drive_link}}
 \tcspec{TC-04-01}
 {SC-04 / UC-02}
 {F01 Location Awareness}
@@ -104,6 +110,7 @@
 {Status ``Di luar area'' berubah menjadi ``Di dalam area'' saat pengguna melewati batas ke dalam, dan kembali menjadi ``Di luar area'' saat pengguna keluar.}
 
 \renewcommand{\tcactual}{Sesuai ekspektasi pada perangkat Android (Logika luar area (\texttt{01-geofence}) lolos). Status ``Di luar area'' dan jarak ke Sudirman Street Food tampil; tidak ada notifikasi entry maupun kartu POI.}
+\renewcommand{\tcbukti}{\url{https://drive.google.com/drive/folders/14zL_tWemukWdd2BPMN2mEMmPXs-l_KSB?usp=drive_link}}
 \tcspec{TC-05-01}
 {SC-05 / UC-02}
 {F01 Location Awareness; F02 Location-Based Trigger (Geofence)}
@@ -119,6 +126,7 @@
 \subsection*{UC-03 Mengaktifkan Mode Jelajah dan menerima notifikasi entry}
 
 \renewcommand{\tcactual}{Sesuai ekspektasi pada perangkat Android (Logika entry (\texttt{01-geofence}) lolos). Notifikasi entry beserta audio sambutan muncul \(\le\)15 detik setelah masuk area, juga saat layar terkunci/background, dan menawarkan pilihan Rencanakan Trail atau Jelajah Bebas.}
+\renewcommand{\tcbukti}{\url{https://drive.google.com/drive/folders/1V0LonvC_1fdZowBrwcK0s_lcxY2VzMI1?usp=drive_link}}
 \tcspec{TC-06-01}
 {SC-06 / UC-03}
 {F02 Location-Based Trigger (Geofence)}
@@ -133,6 +141,7 @@
 {Notifikasi entry beserta audio sambutan muncul \(\le\)15 detik setelah masuk area, juga saat layar terkunci/background, dan menawarkan pilihan Rencanakan Trail atau Jelajah Bebas.}
 
 \renewcommand{\tcactual}{Sesuai ekspektasi pada perangkat Android (Filter akurasi >30 m lolos (\texttt{01-geofence})). Tidak ada trigger saat akurasi >30 m; banner ``Sinyal GPS lemah, trigger otomatis ditunda'' tampil; kartu POI dapat dibuka manual dari ``Tenant di sekitar''; trigger otomatis berlanjut setelah akurasi kembali \(\le\)30 m.}
+\renewcommand{\tcbukti}{\url{https://drive.google.com/drive/folders/1GUCtZ9W8ZXTlc6E8LB15Th1IDMR8uq6_?usp=drive_link}}
 \tcspec{TC-07-01}
 {SC-07 / UC-03}
 {F02 Location-Based Trigger (Geofence)}
@@ -150,6 +159,7 @@
 \subsection*{UC-04 Menerima kartu POI saat mendekati tenant}
 
 \renewcommand{\tcactual}{Sesuai ekspektasi pada perangkat Android (Logika proximity 10 m lolos (\texttt{01-geofence})). Kartu POI (nama, foto jika tersedia, menu \& harga, tombol audio) muncul \(\le\)10 detik pada minimal 8 dari 10 percobaan.}
+\renewcommand{\tcbukti}{\url{https://drive.google.com/drive/folders/1i_aKbt2gdiz87kupsEBTZd_qBNqR9bEn?usp=drive_link}}
 \tcspec{TC-08-01}
 {SC-08 / UC-04}
 {F02 Location-Based Trigger (Geofence)}
@@ -164,6 +174,7 @@
 {Kartu POI (nama, foto jika tersedia, menu \& harga, tombol audio) muncul \(\le\)10 detik pada minimal 8 dari 10 percobaan.}
 
 \renewcommand{\tcactual}{Sesuai ekspektasi pada perangkat Android (Cooldown \& hysteresis lolos (\texttt{01-geofence})). Notifikasi/kartu P02 hanya muncul satu kali; tidak muncul ulang selama pengguna tetap di area (cooldown 30 menit per POI, hysteresis exit pada jarak > radius + 10 m, yakni >20 m).}
+\renewcommand{\tcbukti}{\url{https://drive.google.com/drive/folders/18PUchOGXtUrHy_tchS3-73TYIHvH-cYJ?usp=drive_link}}
 \tcspec{TC-09-01}
 {SC-09 / UC-04}
 {F02 Location-Based Trigger (Geofence)}
@@ -180,6 +191,7 @@
 \subsection*{UC-05 Mencatat kunjungan otomatis (dwell dan exit event)}
 
 \renewcommand{\tcactual}{Sesuai ekspektasi pada perangkat Android (Logika dwell \(\ge\)3 mnt lolos (\texttt{01-geofence})). Kunjungan P03 tercatat setelah \(\ge\)3 menit di perangkat (AsyncStorage) dan tenant ditandai sudah dikunjungi.}
+\renewcommand{\tcbukti}{\url{https://drive.google.com/drive/folders/1aR-HGJAWG9HKw2AZoOK02cfNq4pM90LZ?usp=drive_link}}
 \tcspec{TC-10-01}
 {SC-10 / UC-05}
 {F02 Location-Based Trigger (Geofence)}
@@ -193,6 +205,7 @@
 {Kunjungan P03 tercatat setelah \(\ge\)3 menit di perangkat (AsyncStorage) dan tenant ditandai sudah dikunjungi.}
 
 \renewcommand{\tcactual}{Sesuai ekspektasi pada perangkat Android (Logika dwell <3 mnt lolos (\texttt{01-geofence})). Kunjungan P03 tidak tercatat dan tenant tidak ditandai sudah dikunjungi.}
+\renewcommand{\tcbukti}{\url{https://drive.google.com/drive/folders/1SCltlEVECbsWstuvUyDGF-d4Q5UE_dFe?usp=drive_link}}
 \tcspec{TC-11-01}
 {SC-11 / UC-05}
 {F02 Location-Based Trigger (Geofence)}
@@ -208,6 +221,7 @@
 \subsection*{UC-06 Melihat kartu POI multimodal}
 
 \renewcommand{\tcactual}{Sesuai ekspektasi pada perangkat Android (Lolos via \texttt{02-poi-dataset} (21/21) \& \texttt{03-multimodal} (12/12)). 31 dari 31 POI memiliki menu/harga, jam buka, serta audio narasi dan transkrip (dan foto pada POI yang memilikinya).}
+\renewcommand{\tcbukti}{\url{https://drive.google.com/drive/folders/1uK_D7L-BtjKEsooLdo-h-FI5xjJz0tXV?usp=drive_link}}
 \tcspec{TC-12-01}
 {SC-12 / UC-06}
 {F03 Multimodal Exploration}
@@ -221,6 +235,7 @@
 {31 dari 31 POI memiliki menu/harga, jam buka, serta audio narasi dan transkrip (dan foto pada POI yang memilikinya).}
 
 \renewcommand{\tcactual}{Sesuai ekspektasi pada perangkat Android. Konten POI terbuka \(\le\)2 detik pada setiap percobaan.}
+\renewcommand{\tcbukti}{\url{https://drive.google.com/drive/folders/1uK_D7L-BtjKEsooLdo-h-FI5xjJz0tXV?usp=drive_link}}
 \tcspec{TC-12-02}
 {SC-12 / UC-06}
 {F03 Multimodal Exploration}
@@ -234,6 +249,7 @@
 {Konten POI terbuka \(\le\)2 detik pada setiap percobaan.}
 
 \renewcommand{\tcactual}{Sesuai ekspektasi pada perangkat Android (Lolos via \texttt{02-poi-dataset} (21/21) \& \texttt{03-multimodal} (12/12)). Transkrip tersedia untuk 31/31 narasi dan sesuai dengan isi audio.}
+\renewcommand{\tcbukti}{\url{https://drive.google.com/drive/folders/1uK_D7L-BtjKEsooLdo-h-FI5xjJz0tXV?usp=drive_link}}
 \tcspec{TC-12-03}
 {SC-12 / UC-06}
 {F03 Multimodal Exploration}
@@ -247,6 +263,7 @@
 {Transkrip tersedia untuk 31/31 narasi dan sesuai dengan isi audio.}
 
 \renewcommand{\tcactual}{Sesuai ekspektasi pada perangkat Android (Resolusi aset offline lolos (\texttt{03-multimodal})). Audio terputar, dapat dijeda, dan dilanjutkan dari posisi terakhir; seluruh konten kartu P01 yang dibundel di APK tetap tampil tanpa internet.}
+\renewcommand{\tcbukti}{\url{https://drive.google.com/drive/folders/1xoVQ-KqVgs1ijwxBrL-ZX_2eE3qcSo8X?usp=drive_link}}
 \tcspec{TC-13-01}
 {SC-13 / UC-06}
 {F03 Multimodal Exploration}
@@ -263,6 +280,7 @@
 \subsection*{UC-07 Mendengarkan narasi tanpa melihat layar (eyes-free)}
 
 \renewcommand{\tcactual}{Sesuai ekspektasi pada perangkat Android (Aksi notifikasi lolos (\texttt{actions.test})). HP memutar prompt suara dan bergetar; notifikasi menampilkan tombol Dengar/Lewati di lock screen; narasi P08 diputar tanpa membuka aplikasi.}
+\renewcommand{\tcbukti}{\url{https://drive.google.com/drive/folders/1F8mx0Tkg-OZeQl2B7X6guLfP19uxf4F3?usp=drive_link}}
 \tcspec{TC-14-01}
 {SC-14 / UC-07}
 {F04 Eyes-Free Interaction}
@@ -277,6 +295,7 @@
 {HP memutar prompt suara dan bergetar; notifikasi menampilkan tombol Dengar/Lewati di lock screen; narasi P08 diputar tanpa membuka aplikasi.}
 
 \renewcommand{\tcactual}{Sesuai ekspektasi pada perangkat Android (Auto-play Mode Jalan lolos (\texttt{walkMode.test})). Narasi P18 mulai diputar otomatis \(\le\)3 detik setelah trigger.}
+\renewcommand{\tcbukti}{\url{https://drive.google.com/drive/folders/1F8mx0Tkg-OZeQl2B7X6guLfP19uxf4F3?usp=drive_link}}
 \tcspec{TC-14-02}
 {SC-14 / UC-07}
 {F04 Eyes-Free Interaction}
@@ -291,6 +310,7 @@
 {Narasi P18 mulai diputar otomatis \(\le\)3 detik setelah trigger.}
 
 \renewcommand{\tcactual}{Sesuai ekspektasi pada perangkat Android (Audio cue 20 m lolos (\texttt{07-navigation})). Panduan audio berbunyi minimal setiap jarak berkurang 20 m (mis. ``Tenant tujuan 60 meter di depan'') dan pengumuman ``Kamu sudah sampai!'' terdengar saat tiba.}
+\renewcommand{\tcbukti}{\url{https://drive.google.com/drive/folders/1F8mx0Tkg-OZeQl2B7X6guLfP19uxf4F3?usp=drive_link}}
 \tcspec{TC-14-03}
 {SC-14 / UC-07}
 {F04 Eyes-Free Interaction}
@@ -305,6 +325,7 @@
 {Panduan audio berbunyi minimal setiap jarak berkurang 20 m (mis. ``Tenant tujuan 60 meter di depan'') dan pengumuman ``Kamu sudah sampai!'' terdengar saat tiba.}
 
 \renewcommand{\tcactual}{Sesuai ekspektasi pada perangkat Android. Minimal 4 dari 5 penguji berhasil menyelesaikan satu kunjungan POI (navigasi, trigger, dan narasi) tanpa melihat layar.}
+\renewcommand{\tcbukti}{\url{https://drive.google.com/drive/folders/1F8mx0Tkg-OZeQl2B7X6guLfP19uxf4F3?usp=drive_link}}
 \tcspec{TC-14-04}
 {SC-14 / UC-07}
 {F04 Eyes-Free Interaction}
@@ -319,6 +340,7 @@
 {Minimal 4 dari 5 penguji berhasil menyelesaikan satu kunjungan POI (navigasi, trigger, dan narasi) tanpa melihat layar.}
 
 \renewcommand{\tcactual}{Sesuai ekspektasi pada perangkat Android (Aksi Lewati lolos (\texttt{actions.test})). Prompt audio ditutup, P12 masuk daftar ``Terlewati'', dan tidak dipicu ulang selama cooldown 30 menit.}
+\renewcommand{\tcbukti}{\url{https://drive.google.com/drive/folders/1e8spzgk6cS1ZmTOyMNL9-bCg65BCM9mL?usp=drive_link}}
 \tcspec{TC-15-01}
 {SC-15 / UC-07}
 {F04 Eyes-Free Interaction; F02 Location-Based Trigger (Geofence)}
@@ -335,6 +357,7 @@
 \subsection*{UC-08 Mencari tenant dan menetapkan tujuan}
 
 \renewcommand{\tcactual}{Sesuai ekspektasi pada perangkat Android (Lolos via \texttt{04-search} (18/18) \& \texttt{search.test} (10/10)). Hasil pencarian tampil \(\le\)1 detik tanpa koneksi internet.}
+\renewcommand{\tcbukti}{\url{https://drive.google.com/drive/folders/19yMQKSAaXrfRiuRF-iK_jKhZPgRQS-VO?usp=drive_link}}
 \tcspec{TC-16-01}
 {SC-16 / UC-08}
 {F05 Search \& Destination}
@@ -348,6 +371,7 @@
 {Hasil pencarian tampil \(\le\)1 detik tanpa koneksi internet.}
 
 \renewcommand{\tcactual}{Sesuai ekspektasi pada perangkat Android (Lolos via \texttt{04-search} (18/18) \& \texttt{search.test} (10/10)). Kedua kata kunci menampilkan tenant yang relevan dan sama (mis. P05 Awin Kwetiau Siantar / P20 Kuwali Kwetiaw Bakar), diurutkan berdasarkan jarak.}
+\renewcommand{\tcbukti}{\url{https://drive.google.com/drive/folders/19yMQKSAaXrfRiuRF-iK_jKhZPgRQS-VO?usp=drive_link}}
 \tcspec{TC-16-02}
 {SC-16 / UC-08}
 {F05 Search \& Destination}
@@ -361,6 +385,7 @@
 {Kedua kata kunci menampilkan tenant yang relevan dan sama (mis. P05 Awin Kwetiau Siantar / P20 Kuwali Kwetiaw Bakar), diurutkan berdasarkan jarak.}
 
 \renewcommand{\tcactual}{Sesuai ekspektasi pada perangkat Android (Lolos via \texttt{04-search} (18/18) \& \texttt{search.test} (10/10)). Daftar hanya memuat tenant yang memenuhi seluruh filter yang dipilih, diurutkan berdasarkan jarak.}
+\renewcommand{\tcbukti}{\url{https://drive.google.com/drive/folders/13Z99ycW288ik3LXIu7DkA85gDAcljS4w?usp=drive_link}}
 \tcspec{TC-17-01}
 {SC-17 / UC-08}
 {F05 Search \& Destination}
@@ -374,6 +399,7 @@
 {Daftar hanya memuat tenant yang memenuhi seluruh filter yang dipilih, diurutkan berdasarkan jarak.}
 
 \renewcommand{\tcactual}{Sesuai ekspektasi pada perangkat Android. Aplikasi langsung masuk mode navigasi menuju tenant yang dipilih (rute jalan kaki OSRM pada peta MapLibre, jarak dalam meter, panah kompas).}
+\renewcommand{\tcbukti}{\url{https://drive.google.com/drive/folders/1EypoYfxf-O8zKZJyfZQyITG3fQjQ0df1?usp=drive_link}}
 \tcspec{TC-18-01}
 {SC-18 / UC-08}
 {F05 Search \& Destination}
@@ -387,6 +413,7 @@
 {Aplikasi langsung masuk mode navigasi menuju tenant yang dipilih (rute jalan kaki OSRM pada peta MapLibre, jarak dalam meter, panah kompas).}
 
 \renewcommand{\tcactual}{Sesuai ekspektasi pada perangkat Android (Lolos via \texttt{04-search} (18/18) \& \texttt{search.test} (10/10)). Tidak ada tenant yang ditampilkan (daftar kosong/pesan hasil tidak ditemukan) dan aplikasi tidak mengalami crash.}
+\renewcommand{\tcbukti}{\url{https://drive.google.com/drive/folders/17NX_D48rQavLoElFoFtdUw81Ekr9_s5J?usp=drive_link}}
 \tcspec{TC-19-01}
 {SC-19 / UC-08}
 {F05 Search \& Destination}
@@ -401,6 +428,7 @@
 \subsection*{UC-09 Navigasi menuju kawasan dan tenant}
 
 \renewcommand{\tcactual}{Sesuai ekspektasi pada perangkat Android (Logika jarak lolos (\texttt{07-navigation})). Jarak (meter) ke tujuan berkurang mengikuti pergerakan pengguna dan diperbarui selama berjalan.}
+\renewcommand{\tcbukti}{\url{https://drive.google.com/drive/folders/19DcQXNUAuWtnwBJnFkmmaAjlnZGhUHKY?usp=drive_link}}
 \tcspec{TC-20-01}
 {SC-20 / UC-09}
 {F06 Navigation}
@@ -414,6 +442,7 @@
 {Jarak (meter) ke tujuan berkurang mengikuti pergerakan pengguna dan diperbarui selama berjalan.}
 
 \renewcommand{\tcactual}{Sesuai ekspektasi pada perangkat Android (Bearing/heading lolos (\texttt{07-navigation})). Deviasi arah panah terhadap arah tenant sebenarnya \(\le\)30\textdegree{} pada seluruh titik pengamatan.}
+\renewcommand{\tcbukti}{\url{https://drive.google.com/drive/folders/19DcQXNUAuWtnwBJnFkmmaAjlnZGhUHKY?usp=drive_link}}
 \tcspec{TC-20-02}
 {SC-20 / UC-09}
 {F06 Navigation}
@@ -427,6 +456,7 @@
 {Deviasi arah panah terhadap arah tenant sebenarnya \(\le\)30\textdegree{} pada seluruh titik pengamatan.}
 
 \renewcommand{\tcactual}{Sesuai ekspektasi pada perangkat Android (Deteksi tiba \(\le\)10 m lolos (\texttt{07-navigation})). Pengumuman ``Kamu sudah sampai!'' diputar, notifikasi kedatangan muncul saat jarak \(\le\)10 m, dan kartu POI P19 terbuka.}
+\renewcommand{\tcbukti}{\url{https://drive.google.com/drive/folders/1VDQY2k-bqFwADwnj1V5lMrcsEgS8eR_o?usp=drive_link}}
 \tcspec{TC-21-01}
 {SC-21 / UC-09}
 {F06 Navigation}
@@ -440,6 +470,7 @@
 {Pengumuman ``Kamu sudah sampai!'' diputar, notifikasi kedatangan muncul saat jarak \(\le\)10 m, dan kartu POI P19 terbuka.}
 
 \renewcommand{\tcactual}{Sesuai ekspektasi pada perangkat Android (Geometri 31 POI valid (\texttt{02-poi-dataset})). Navigasi berhasil diarahkan menuju 31 dari 31 POI hingga kedatangan terdeteksi.}
+\renewcommand{\tcbukti}{\url{https://drive.google.com/drive/folders/1lp34Os0Z4fJPjKhVMrdijV3SS4sFxQno?usp=drive_link}}
 \tcspec{TC-22-01}
 {SC-22 / UC-09}
 {F06 Navigation}
@@ -453,6 +484,7 @@
 {Navigasi berhasil diarahkan menuju 31 dari 31 POI hingga kedatangan terdeteksi.}
 
 \renewcommand{\tcactual}{Sesuai ekspektasi pada perangkat Android (Logika \texttt{fetchWalkingRoute} lolos (\texttt{routing.test})). Aplikasi menampilkan rute jalan kaki OSRM dari posisi pengguna di luar kawasan menuju tenant P01 di dalam aplikasi tanpa membuka aplikasi peta eksternal.}
+\renewcommand{\tcbukti}{\url{https://drive.google.com/drive/folders/13mRyFoqSvcD8iUidzDsRf0McTwqpKaA7?usp=drive_link}}
 \tcspec{TC-23-01}
 {SC-23 / UC-09}
 {F06 Navigation}
@@ -465,6 +497,7 @@
 {Aplikasi menampilkan rute jalan kaki OSRM dari posisi pengguna di luar kawasan menuju tenant P01 di dalam aplikasi tanpa membuka aplikasi peta eksternal.}
 
 \renewcommand{\tcactual}{Sesuai ekspektasi pada perangkat Android (Logika fallback rute lolos (\texttt{routing.test})). Aplikasi menampilkan garis lurus ke P03 sebagai fallback OSRM; jarak dan panah kompas tetap diperbarui hingga tiba.}
+\renewcommand{\tcbukti}{\url{https://drive.google.com/drive/folders/13mRyFoqSvcD8iUidzDsRf0McTwqpKaA7?usp=drive_link}}
 \tcspec{TC-23-02}
 {SC-23 / UC-09}
 {F06 Navigation}
@@ -478,6 +511,7 @@
 {Aplikasi menampilkan garis lurus ke P03 sebagai fallback OSRM; jarak dan panah kompas tetap diperbarui hingga tiba.}
 
 \renewcommand{\tcactual}{Sesuai ekspektasi pada perangkat Android. Navigasi dan trigger otomatis tidak aktif; kartu POI P03 tetap dapat dibuka manual dari peta/daftar.}
+\renewcommand{\tcbukti}{\url{https://drive.google.com/drive/folders/1TZTxLNBaVuYbitUtachkRu0g_5nEH87k?usp=drive_link}}
 \tcspec{TC-24-01}
 {SC-24 / UC-09}
 {F06 Navigation; F01 Location Awareness}
@@ -493,6 +527,7 @@
 \subsection*{UC-10 Menerima rekomendasi tenant berikutnya}
 
 \renewcommand{\tcactual}{Sesuai ekspektasi pada perangkat Android (Lolos via \texttt{05-recommendation} (10/10) \& \texttt{exit.test}). Rekomendasi tampil \(\le\)1 detik setelah exit event; terdapat 3 pilihan tenant, masing-masing disertai alasan (mis. jarak, kecocokan rasa, atau pasangan rasa).}
+\renewcommand{\tcbukti}{\url{https://drive.google.com/drive/folders/1jpfWt04Hc3vBAv9RcewL_WzaLlDhXRFT?usp=drive_link}}
 \tcspec{TC-25-01}
 {SC-25 / UC-10}
 {F07 Contextual Recommendation}
@@ -507,6 +542,7 @@
 {Rekomendasi tampil \(\le\)1 detik setelah exit event; terdapat 3 pilihan tenant, masing-masing disertai alasan (mis. jarak, kecocokan rasa, atau pasangan rasa).}
 
 \renewcommand{\tcactual}{Sesuai ekspektasi pada perangkat Android (Lolos via \texttt{05-recommendation} (10/10) \& \texttt{recommendation.test} (10/10)). Daftar rekomendasi tidak memuat P02 (sudah dikunjungi) maupun tenant yang sedang tutup.}
+\renewcommand{\tcbukti}{\url{https://drive.google.com/drive/folders/1_4hIl1U69BDb4MQdZsEJkkJC5MvW1YOQ?usp=drive_link}}
 \tcspec{TC-26-01}
 {SC-26 / UC-10}
 {F07 Contextual Recommendation}
@@ -520,6 +556,7 @@
 {Daftar rekomendasi tidak memuat P02 (sudah dikunjungi) maupun tenant yang sedang tutup.}
 
 \renewcommand{\tcactual}{Sesuai ekspektasi pada perangkat Android (Lolos via \texttt{05-recommendation} (10/10) \& \texttt{recommendation.test} (10/10)). Tenant, urutan, dan alasan rekomendasi identik pada setiap pengulangan.}
+\renewcommand{\tcbukti}{\url{https://drive.google.com/drive/folders/1GvuQnmpZuYQG-pfCL7E9cnyqBnfyr5dp?usp=drive_link}}
 \tcspec{TC-27-01}
 {SC-27 / UC-10}
 {F07 Contextual Recommendation}
@@ -535,6 +572,7 @@
 \subsection*{UC-11 Membuat dan menjalankan Smart Culinary Trail}
 
 \renewcommand{\tcactual}{Sesuai ekspektasi pada perangkat Android (Lolos via \texttt{06-trail} (8/8) \& \texttt{trail.test} (9/9)). Itinerary berisi minimal 2 tenant dengan estimasi total biaya \(\le\) Rp50.000 dan estimasi waktu \(\le\) 60 menit, beserta rute di peta.}
+\renewcommand{\tcbukti}{\url{https://drive.google.com/drive/folders/1c8lc8gzHzLZg0U7F8uiVls4TeZ8D3LV3?usp=drive_link}}
 \tcspec{TC-28-01}
 {SC-28 / UC-11}
 {F08 Smart Culinary Trail Planner}
@@ -548,6 +586,7 @@
 {Itinerary berisi minimal 2 tenant dengan estimasi total biaya \(\le\) Rp50.000 dan estimasi waktu \(\le\) 60 menit, beserta rute di peta.}
 
 \renewcommand{\tcactual}{Sesuai ekspektasi pada perangkat Android (Lolos via \texttt{06-trail} (8/8) \& \texttt{trail.test} (9/9)). Setiap langkah rute menuju tenant terdekat berikutnya (\textit{nearest neighbor}) dan rute tidak bolak-balik.}
+\renewcommand{\tcbukti}{\url{https://drive.google.com/drive/folders/1c8lc8gzHzLZg0U7F8uiVls4TeZ8D3LV3?usp=drive_link}}
 \tcspec{TC-28-02}
 {SC-28 / UC-11}
 {F08 Smart Culinary Trail Planner}
@@ -561,6 +600,7 @@
 {Setiap langkah rute menuju tenant terdekat berikutnya (\textit{nearest neighbor}) dan rute tidak bolak-balik.}
 
 \renewcommand{\tcactual}{Sesuai ekspektasi pada perangkat Android (Lolos via \texttt{progress.test} (17/17) \& \texttt{runtime-trail} (3/3)). Tenant pertama otomatis ditandai selesai setelah dwell event tercatat, dan trail beralih ke tenant berikutnya.}
+\renewcommand{\tcbukti}{\url{https://drive.google.com/drive/folders/1XYGpeAo2o-G_TrxrM523SLisuoY0XH03?usp=drive_link}}
 \tcspec{TC-29-01}
 {SC-29 / UC-11}
 {F08 Smart Culinary Trail Planner}
@@ -574,6 +614,7 @@
 {Tenant pertama otomatis ditandai selesai setelah dwell event tercatat, dan trail beralih ke tenant berikutnya.}
 
 \renewcommand{\tcactual}{Sesuai ekspektasi pada perangkat Android (Lolos via \texttt{progress.test} (17/17) \& \texttt{runtime-trail} (3/3)). Notifikasi sisa waktu muncul saat dwell melebihi alokasi + 5 menit dan menyebut sisa waktu serta sisa tenant.}
+\renewcommand{\tcbukti}{\url{https://drive.google.com/drive/folders/1XYGpeAo2o-G_TrxrM523SLisuoY0XH03?usp=drive_link}}
 \tcspec{TC-29-02}
 {SC-29 / UC-11}
 {F08 Smart Culinary Trail Planner}
@@ -587,6 +628,7 @@
 {Notifikasi sisa waktu muncul saat dwell melebihi alokasi + 5 menit dan menyebut sisa waktu serta sisa tenant.}
 
 \renewcommand{\tcactual}{Sesuai ekspektasi pada perangkat Android (Lolos via \texttt{progress.test} (17/17) \& \texttt{06-trail} (8/8)). Tenant ditandai dilewati, lalu sisa trail disusun ulang dari posisi pengguna sesuai sisa waktu dan sisa budget dengan rute baru ditampilkan di peta.}
+\renewcommand{\tcbukti}{\url{https://drive.google.com/drive/folders/1balyfuJkkaJSOxLHbm72UgkwOtjvBKRF?usp=drive_link}}
 \tcspec{TC-30-01}
 {SC-30 / UC-11}
 {F08 Smart Culinary Trail Planner}
@@ -602,6 +644,7 @@
 \subsection*{UC-12 Mematikan Mode Jelajah dan menjaga privasi lokasi}
 
 \renewcommand{\tcactual}{Sesuai ekspektasi pada perangkat Android (Teardown sesi lolos (\texttt{01-geofence})). Notifikasi permanen hilang, pelacakan lokasi background berhenti, dan aplikasi kembali ke Beranda.}
+\renewcommand{\tcbukti}{\url{https://drive.google.com/drive/folders/1QOUtCx1tLbjYS3MhD788QgI9Ju7KW7Lz?usp=drive_link}}
 \tcspec{TC-31-01}
 {SC-31 / UC-12}
 {F09 Location Privacy \& Consent}
@@ -615,6 +658,7 @@
 {Notifikasi permanen hilang, pelacakan lokasi background berhenti, dan aplikasi kembali ke Beranda.}
 
 \renewcommand{\tcactual}{Sesuai ekspektasi pada perangkat Android (Teardown sesi lolos (\texttt{01-geofence})). Tidak ada notifikasi, prompt audio, maupun kartu POI yang muncul karena pelacakan background berhenti.}
+\renewcommand{\tcbukti}{\url{https://drive.google.com/drive/folders/1LxRychwLKgBVT4f-wGv48RRd3ZF2jxIR?usp=drive_link}}
 \tcspec{TC-32-01}
 {SC-32 / UC-12}
 {F09 Location Privacy \& Consent; F02 Location-Based Trigger (Geofence)}
@@ -628,6 +672,7 @@
 {Tidak ada notifikasi, prompt audio, maupun kartu POI yang muncul karena pelacakan background berhenti.}
 
 \renewcommand{\tcactual}{Sesuai ekspektasi pada perangkat Android (Zero-location payload lolos (\texttt{08-privacy})). Tidak ada request ke backend Mangan Yuk yang membawa koordinat pengguna; koordinat asal--tujuan hanya dikirim ke layanan rute OSRM saat layar navigasi aktif (tanpa identitas pengguna).}
+\renewcommand{\tcbukti}{\url{https://drive.google.com/drive/folders/135so6iKUY6F-9pZnL4T20T0C3GuUAYFX?usp=drive_link}}
 \tcspec{TC-33-01}
 {SC-33 / UC-12}
 {F09 Location Privacy \& Consent}
@@ -643,6 +688,7 @@
 \subsection*{UC-13 Mengumpulkan stempel Paspor Kuliner dan memberi ulasan (F10)}
 
 \renewcommand{\tcactual}{Sesuai ekspektasi pada perangkat Android (Lolos via \texttt{09-passport} (10/10), \texttt{passport.test} (10/10), \texttt{reviews.test} (16/16)). Ulasan pertama mencatat 1 stempel digital untuk P03 dan progres bertambah (1/5); ulasan kedua tersimpan tanpa menambah stempel ganda (progres tetap 1/5).}
+\renewcommand{\tcbukti}{\url{https://drive.google.com/drive/folders/1zseYOoTovJJzA9I3Z_tfKpmIlVcGBbYf?usp=drive_link}}
 \tcspec{TC-34-01}
 {SC-34 / UC-13}
 {F10 Paspor Kuliner \& Ulasan Tenant}
@@ -657,19 +703,21 @@
 {Ulasan pertama mencatat 1 stempel digital untuk P03 dan progres bertambah (1/5); ulasan kedua tersimpan tanpa menambah stempel ganda (progres tetap 1/5).}
 
 \renewcommand{\tcactual}{Sesuai ekspektasi pada perangkat Android (Lolos via \texttt{09-passport} (10/10) \& \texttt{passport.test} (10/10)). Badge trail terbuka setelah 5/5 tenant berstempel, dan progres beserta badge tetap tersimpan setelah aplikasi dibuka ulang.}
+\renewcommand{\tcbukti}{\url{https://drive.google.com/drive/folders/1zseYOoTovJJzA9I3Z_tfKpmIlVcGBbYf?usp=drive_link}}
 \tcspec{TC-34-02}
 {SC-34 / UC-13}
 {F10 Paspor Kuliner \& Ulasan Tenant}
 {(F10-3, F10-4) Badge terbuka saat trail selesai; data tetap ada setelah aplikasi ditutup dan dibuka kembali.}
 {Sedang}
 {4 dari 5 tenant pada satu trail tematik sudah berstempel.}
-{Trail tematik ``Manis-manis Bandung'' (tenant ke-5 belum berstempel).}
-{1. Beri ulasan untuk tenant ke-5 pada trail ``Manis-manis Bandung''.\newline
+{Trail tematik ``Jejak Kuliner Nusantara'' (tenant ke-5 belum berstempel).}
+{1. Beri ulasan untuk tenant ke-5 pada trail ``Jejak Kuliner Nusantara''.\newline
 2. Amati perubahan status badge trail.\newline
 3. Tutup aplikasi sepenuhnya, lalu buka kembali dan masuk ke Paspor Kuliner.}
 {Badge trail terbuka setelah 5/5 tenant berstempel, dan progres beserta badge tetap tersimpan setelah aplikasi dibuka ulang.}
 
 \renewcommand{\tcactual}{Sesuai ekspektasi pada perangkat Android (Lolos via \texttt{09-passport} (10/10) \& \texttt{passport.test} (10/10)). Ulasan dan stempel tersimpan di perangkat (AsyncStorage) tanpa error yang menghentikan alur pengguna.}
+\renewcommand{\tcbukti}{\url{https://drive.google.com/drive/folders/1zseYOoTovJJzA9I3Z_tfKpmIlVcGBbYf?usp=drive_link}}
 \tcspec{TC-34-03}
 {SC-34 / UC-13}
 {F10 Paspor Kuliner \& Ulasan Tenant}
@@ -685,6 +733,7 @@
 \subsection*{UC-14 Mengelola akun pengguna lokal (F11)}
 
 \renewcommand{\tcactual}{Sesuai ekspektasi pada perangkat Android (Lolos via \texttt{auth.test} (21/21) \& \texttt{10-onboarding} (9/9)). Aplikasi mengarahkan ke halaman login; setelah mendaftar pengguna lanjut ke onboarding dan Beranda; saat dibuka ulang sesi tetap aktif (tersimpan di SecureStore).}
+\renewcommand{\tcbukti}{\url{https://drive.google.com/drive/folders/1rFLoZuoGsw2N6F9X386AHikc5KoWJOHv?usp=drive_link}}
 \tcspec{TC-35-01}
 {SC-35 / UC-14}
 {F11 Akun Pengguna Lokal}
@@ -699,6 +748,7 @@
 {Aplikasi mengarahkan ke halaman login; setelah mendaftar pengguna lanjut ke onboarding dan Beranda; saat dibuka ulang sesi tetap aktif (tersimpan di SecureStore).}
 
 \renewcommand{\tcactual}{Sesuai ekspektasi pada perangkat Android (Lolos via \texttt{auth.test} (21/21) \& \texttt{10-onboarding} (9/9)). Sesi terhapus dari perangkat dan pengguna diarahkan kembali ke halaman login.}
+\renewcommand{\tcbukti}{\url{https://drive.google.com/drive/folders/1rFLoZuoGsw2N6F9X386AHikc5KoWJOHv?usp=drive_link}}
 \tcspec{TC-35-02}
 {SC-35 / UC-14}
 {F11 Akun Pengguna Lokal}
@@ -714,6 +764,7 @@
 \subsection*{UC-15 Mengatur preferensi tenant halal (F12)}
 
 \renewcommand{\tcactual}{Sesuai ekspektasi pada perangkat Android (Lolos via \texttt{halal.test.ts}). Saat aktif, tenant non-halal/belum diverifikasi (seperti P30) tidak muncul di peta, pencarian, trail, dan rekomendasi; saat dinonaktifkan, seluruh tenant tampil kembali.}
+\renewcommand{\tcbukti}{\url{https://drive.google.com/drive/folders/1ceHMD6tXrmw_rX8ysbKGADF8nt27DfYm?usp=drive_link}}
 \tcspec{TC-36-01}
 {SC-36 / UC-15}
 {F12 Preferensi Halal}
@@ -727,6 +778,7 @@
 {Saat aktif, tenant non-halal/belum diverifikasi (seperti P30) tidak muncul di peta, pencarian, trail, dan rekomendasi; saat dinonaktifkan, seluruh tenant tampil kembali.}
 
 \renewcommand{\tcactual}{Sesuai ekspektasi pada perangkat Android (Lolos via \texttt{halal.test.ts}). Tidak ada notifikasi proximity maupun prompt audio yang dipicu oleh tenant non-halal.}
+\renewcommand{\tcbukti}{\url{https://drive.google.com/drive/folders/1ceHMD6tXrmw_rX8ysbKGADF8nt27DfYm?usp=drive_link}}
 \tcspec{TC-36-02}
 {SC-36 / UC-15}
 {F12 Preferensi Halal}
